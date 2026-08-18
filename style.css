@@ -164,7 +164,10 @@ a { color: inherit; }
 }
 .nav-toggle span { width: 24px; height: 2px; background: var(--bordo); }
 
-.mobile-menu {
+/* Escondido por padrão em qualquer largura; só aparece no mobile quando aberto */
+.mobile-menu { display: none; }
+
+.mobile-menu:not([hidden]) {
   position: fixed;
   top: var(--header-h);
   inset-inline: 0;
@@ -559,6 +562,11 @@ a { color: inherit; }
 .whats-float:hover { transform: scale(1.07); }
 
 /* ── Responsivo ───────────────────────────────────────────────────────── */
+
+/* Acima de 760px o menu suspenso nunca aparece — a navegação normal é usada */
+@media (min-width: 761px) {
+  .mobile-menu:not([hidden]) { display: none; }
+}
 
 @media (max-width: 900px) {
   .cards { grid-template-columns: 1fr; }
