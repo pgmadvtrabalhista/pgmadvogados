@@ -45,7 +45,7 @@
   <!-- ══ Header ══════════════════════════════════════════════════════════ -->
   <header class="site-header" id="header">
     <a class="brand" href="#inicio" aria-label="PGM Advogados — voltar ao início">
-      <img class="brand-mark" src="pgm-logo.png" alt="PGM Advogados" width="175" height="85" />
+      <img class="brand-mark" src="pgm-logo.png" alt="PGM Advogados" />
       <span class="brand-text">
         <strong>Advogados</strong>
         <small>Pessoa · Gomes · Moura</small>
@@ -112,29 +112,49 @@
     <section class="section" id="atuacao">
       <p class="eyebrow">Nossa atuação</p>
       <h2>Especialistas em uma das teses mais técnicas do Direito do Trabalho</h2>
-      <p class="section-lead">O artigo 62 da CLT exclui certos empregados do controle de jornada — gestores, trabalhadores externos e, em certas condições, quem atua em teletrabalho. Mas o enquadramento nessas exceções exige realidade, não apenas rótulo. Quando o controle da jornada existe de fato, as horas extras são devidas. É exatamente aí que atuamos.</p>
+      <p class="section-lead">O artigo 62 da CLT exclui certos empregados do controle de jornada — trabalhadores externos, cargos de confiança e, em certas condições, quem atua em teletrabalho. Mas o enquadramento nessas exceções exige realidade, não apenas rótulo. Quando o controle da jornada existe de fato, as horas extras são devidas. É exatamente aí que atuamos.</p>
 
-      <div class="cards">
-        <article class="card">
-          <span class="card-numeral">I</span>
-          <h3>Cargo de confiança e gestão <small>(art. 62, II)</small></h3>
-          <p>O rótulo de "gerente" ou "coordenador" não basta. Verificamos se havia verdadeiros poderes de mando e gestão, gratificação compatível e autonomia real. Quando o cargo de confiança existe apenas no papel, a jornada extraordinária deve ser paga.</p>
-          <p class="card-question">Seu cargo era de confiança — ou só de responsabilidade?</p>
-        </article>
+      <div class="tabs" id="atuacaoTabs">
+        <div class="tabs-list" role="tablist" aria-label="Áreas de atuação">
+          <button class="tab-trigger is-active" role="tab" id="tab-i" aria-controls="panel-i" aria-selected="true" data-panel="panel-i">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M6 21V9l6-4 6 4v12M10 21v-4h4v4"/></svg>
+            Trabalhador externo
+          </button>
+          <button class="tab-trigger" role="tab" id="tab-ii" aria-controls="panel-ii" aria-selected="false" tabindex="-1" data-panel="panel-ii">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l7 4v6c0 4-3 7-7 10-4-3-7-6-7-10V6l7-4z"/></svg>
+            Cargo de confiança
+          </button>
+          <button class="tab-trigger" role="tab" id="tab-iii" aria-controls="panel-iii" aria-selected="false" tabindex="-1" data-panel="panel-iii">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H4zM2 20h20M9 16v4M15 16v4"/></svg>
+            Home office / Teletrabalho
+          </button>
+        </div>
 
-        <article class="card">
-          <span class="card-numeral">II</span>
-          <h3>Trabalho externo <small>(art. 62, I)</small></h3>
-          <p>Trabalhar fora da sede não significa trabalhar sem controle. Roteiros, aplicativos, metas diárias, check-ins e rastreamento revelam fiscalização da jornada, ainda que indireta — e afastam a exceção legal.</p>
-          <p class="card-question">Você estava na rua — mas estava realmente livre?</p>
-        </article>
+        <div class="tabs-panels">
+          <div class="tab-panel is-active" role="tabpanel" id="panel-i" aria-labelledby="tab-i">
+            <span class="panel-inciso">Art. 62, I</span>
+            <h3>Trabalhador externo</h3>
+            <p>Trabalhar fora da sede não significa trabalhar sem controle. Roteiros, aplicativos, metas diárias, check-ins e rastreamento revelam fiscalização da jornada, ainda que indireta — e afastam a exceção legal.</p>
+            <p class="panel-question">Você estava na rua — mas estava realmente livre?</p>
+            <a class="btn btn-header panel-cta" href="#contato">Analisar meu caso</a>
+          </div>
 
-        <article class="card">
-          <span class="card-numeral">III</span>
-          <h3>Teletrabalho e controle digital</h3>
-          <p>No home office, o controle muitas vezes é ainda mais preciso: logins, sistemas, mensagens e prazos registram cada hora trabalhada. Reconstituímos essa prova digital para demonstrar a jornada real.</p>
-          <p class="card-question">Se tudo fica registrado, por que a jornada não contaria?</p>
-        </article>
+          <div class="tab-panel" role="tabpanel" id="panel-ii" aria-labelledby="tab-ii" hidden>
+            <span class="panel-inciso">Art. 62, II</span>
+            <h3>Cargo de confiança</h3>
+            <p>O rótulo de "gerente" ou "coordenador" não basta. Verificamos se havia verdadeiros poderes de mando e gestão, gratificação compatível e autonomia real. Quando o cargo de confiança existe apenas no papel, a jornada extraordinária deve ser paga.</p>
+            <p class="panel-question">Seu cargo era de confiança — ou só de responsabilidade?</p>
+            <a class="btn btn-header panel-cta" href="#contato">Analisar meu caso</a>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-iii" aria-labelledby="tab-iii" hidden>
+            <span class="panel-inciso">Art. 62, III</span>
+            <h3>Home office / Teletrabalho</h3>
+            <p>No home office, o controle muitas vezes é ainda mais preciso: logins, sistemas, mensagens e prazos registram cada hora trabalhada. Reconstituímos essa prova digital para demonstrar a jornada real.</p>
+            <p class="panel-question">Se tudo fica registrado, por que a jornada não contaria?</p>
+            <a class="btn btn-header panel-cta" href="#contato">Analisar meu caso</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -223,7 +243,7 @@
 
   <!-- ══ Rodapé ══════════════════════════════════════════════════════════ -->
   <footer class="site-footer">
-    <img class="footer-mark" src="pgm-logo-light.png" alt="PGM Advogados" width="175" height="85" />
+    <img class="footer-mark" src="pgm-logo-light.png" alt="PGM Advogados" />
     <p class="footer-name">Pessoa · Gomes · Moura<br/><small>Advogados Associados</small></p>
     <a class="footer-top" href="#inicio">Voltar ao topo ↑</a>
     <p class="footer-copy">© 2026 PGM Advogados. Todos os direitos reservados.</p>

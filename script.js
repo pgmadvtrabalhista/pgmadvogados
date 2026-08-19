@@ -11,7 +11,7 @@
 
   const canvas = document.getElementById("kineticGrid");
   const hero = document.getElementById("inicio");
-  if (!canvas || !hero) return initMenu();
+  if (!canvas || !hero) { initMenu(); initTabs(); return; }
 
   const CELL_SIZE = 58;
   const INFLUENCE_RADIUS = 240;
@@ -247,6 +247,7 @@
   /* ── 2. Menu mobile ────────────────────────────────────────────────── */
 
   initMenu();
+  initTabs();
 
   function initMenu() {
     const toggle = document.getElementById("navToggle");
@@ -268,6 +269,45 @@
     // Fecha ao clicar em qualquer link do menu
     menu.querySelectorAll("a").forEach(function (a) {
       a.addEventListener("click", closeMenu);
+    });
+  }
+
+  /* ── 3. Abas de atuação ────────────────────────────────────────────── */
+
+  function initTabs() {
+    const tabs = document.getElementById("atuacaoTabs");
+    if (!tabs) return;
+
+    const triggers = Array.prototype.slice.call(tabs.querySelectorAll(".tab-trigger"));
+    const panels = Array.prototype.slice.call(tabs.querySelectorAll(".tab-panel"));
+
+    function activate(trigger) {
+      const panelId = trigger.getAttribute("data-panel");
+
+      triggers.forEach(function (t) {
+        const on = t === trigger;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", String(on));
+        t.setAttribute("tabindex", on ? "0" : "-1");
+      });
+
+      panels.forEach(function (p) {
+        const on = p.id === panelId;
+        p.classList.toggle("is-active", on);
+        p.hidden = !on;
+      });
+    }
+
+    triggers.forEach(function (trigger, i) {
+      trigger.addEventListener("click", function () { activate(trigger); });
+
+      // Navegação por teclado (setas ← →)
+      trigger.addEventListener("keydown", function (e) {
+        let next = null;
+        if (e.key === "ArrowRight") next = triggers[(i + 1) % triggers.length];
+        else if (e.key === "ArrowLeft") next = triggers[(i - 1 + triggers.length) % triggers.length];
+        if (next) { e.preventDefault(); next.focus(); activate(next); }
+      });
     });
   }
 })();
