@@ -253,19 +253,21 @@
     const menu = document.getElementById("mobileMenu");
     if (!toggle || !menu) return;
 
+    function closeMenu() {
+      menu.classList.remove("is-open");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Abrir menu");
+    }
+
     toggle.addEventListener("click", function () {
-      const open = !menu.hidden;
-      menu.hidden = open;
-      toggle.setAttribute("aria-expanded", String(!open));
-      toggle.setAttribute("aria-label", open ? "Abrir menu" : "Fechar menu");
+      const open = menu.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
     });
 
     // Fecha ao clicar em qualquer link do menu
     menu.querySelectorAll("a").forEach(function (a) {
-      a.addEventListener("click", function () {
-        menu.hidden = true;
-        toggle.setAttribute("aria-expanded", "false");
-      });
+      a.addEventListener("click", closeMenu);
     });
   }
 })();

@@ -117,7 +117,7 @@ a { color: inherit; }
   color: var(--bordo);
   margin-right: auto;
 }
-.brand-mark { width: 40px; height: 40px; flex-shrink: 0; }
+.brand-mark { height: 42px; width: auto; flex-shrink: 0; }
 .brand-text strong {
   display: block;
   font-family: var(--font-display);
@@ -164,20 +164,24 @@ a { color: inherit; }
 }
 .nav-toggle span { width: 24px; height: 2px; background: var(--bordo); }
 
-/* Escondido por padrão em qualquer largura; só aparece no mobile quando aberto */
-.mobile-menu { display: none; }
-
-.mobile-menu:not([hidden]) {
+/* Menu suspenso: escondido SEMPRE por padrão. Só aparece no mobile quando
+   o JS adiciona .is-open (ao tocar no botão hambúrguer). */
+.mobile-menu {
+  display: none;
   position: fixed;
   top: var(--header-h);
   inset-inline: 0;
   z-index: 49;
   background: var(--ivory);
   border-bottom: 1px solid rgba(92, 3, 35, 0.15);
-  display: flex;
   flex-direction: column;
   gap: 0.4rem;
   padding: 1.2rem clamp(1rem, 4vw, 2.5rem) 1.6rem;
+}
+.mobile-menu.is-open { display: flex; }
+/* Trava de seguranca: no desktop nunca aparece, mesmo se ficar aberto */
+@media (min-width: 761px) {
+  .mobile-menu, .mobile-menu.is-open { display: none !important; }
 }
 .mobile-menu a {
   text-decoration: none;
@@ -501,7 +505,7 @@ a { color: inherit; }
   border-top: 1px solid rgba(196, 110, 135, 0.18);
 }
 
-.footer-mark { width: 44px; height: 44px; color: var(--rose); margin-bottom: 1rem; }
+.footer-mark { height: 52px; width: auto; margin-bottom: 1rem; }
 
 .footer-name {
   font-family: var(--font-display);
@@ -562,11 +566,6 @@ a { color: inherit; }
 .whats-float:hover { transform: scale(1.07); }
 
 /* ── Responsivo ───────────────────────────────────────────────────────── */
-
-/* Acima de 760px o menu suspenso nunca aparece — a navegação normal é usada */
-@media (min-width: 761px) {
-  .mobile-menu:not([hidden]) { display: none; }
-}
 
 @media (max-width: 900px) {
   .cards { grid-template-columns: 1fr; }
