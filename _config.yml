@@ -1,0 +1,20 @@
+# Configuração do Jekyll, que o GitHub Pages usa para publicar o site.
+# Só o blog depende dele: os artigos em _posts/ (Markdown) viram páginas com o
+# layout _layouts/artigo.html. As demais páginas já são HTML prontos.
+title: PGM Advogados
+lang: pt-BR
+timezone: America/Sao_Paulo
+permalink: /artigos/:title/
+markdown: kramdown
+
+# Arquivos do repositório que não vão para o site
+exclude:
+  - README.md
+
+# Todo artigo em _posts usa o layout "artigo"
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: artigo

@@ -9,7 +9,7 @@ import json
 from html import escape
 
 DOMINIO = "https://pgmadvogados.com.br"
-VERSAO = "20261209"  # muda a cada publicação para o navegador não usar CSS/JS antigos
+VERSAO = "20261209b"  # muda a cada publicação para o navegador não usar CSS/JS antigos
 WHATS = "5511988292796"
 TELEFONE = "(11) 98829-2796"
 EMAIL = "pgmadvtrabalhista@gmail.com"
@@ -25,6 +25,32 @@ TEMAS = [
     ("/cargo-de-confianca/", "Cargo de confiança"),
     ("/trabalho-externo/", "Trabalho externo"),
     ("/teletrabalho/", "Home office e teletrabalho"),
+]
+
+TEMAS_RESUMO = {
+    "/cargo-de-confianca/": ("Art. 62, II", "O nome do cargo não decide: o que afasta a hora extra é o poder real de gestão."),
+    "/trabalho-externo/": ("Art. 62, I", "Trabalhar na rua não significa trabalhar sem controle de horário."),
+    "/teletrabalho/": ("Art. 62, III", "Em casa, com horário a cumprir, a jornada continua contando."),
+}
+
+# Outros temas: ligados à rotina de quem ocupa cargo de gestão ou trabalha com metas.
+OUTROS_TEMAS = [
+    {"url": "/pejotizacao/", "nome": "Pejotização", "tag": "Arts. 3º e 9º da CLT",
+     "resumo": "Contratado como PJ, mas com chefe, horário e exclusividade."},
+    {"url": "/equiparacao-salarial/", "nome": "Equiparação salarial", "tag": "Art. 461 da CLT",
+     "resumo": "Mesmo trabalho, mesma empresa, salários diferentes."},
+    {"url": "/acumulo-e-desvio-de-funcao/", "nome": "Acúmulo e desvio de função", "tag": "Remuneração",
+     "resumo": "Tarefas de outro cargo, sem o salário correspondente."},
+    {"url": "/assedio-moral/", "nome": "Assédio moral e metas abusivas", "tag": "Ambiente de trabalho",
+     "resumo": "Quando a cobrança de resultado vira humilhação ou ameaça."},
+    {"url": "/burnout-e-doenca-ocupacional/", "nome": "Burnout e doença ocupacional", "tag": "Saúde no trabalho",
+     "resumo": "Adoecimento ligado a jornadas longas, metas e pressão."},
+    {"url": "/rescisao-indireta/", "nome": "Rescisão indireta", "tag": "Art. 483 da CLT",
+     "resumo": "A falta grave da empresa como motivo para o fim do contrato."},
+    {"url": "/plr-bonus-e-comissoes/", "nome": "PLR, bônus e comissões", "tag": "Remuneração variável",
+     "resumo": "Metas alteradas, estornos e valores que não foram pagos."},
+    {"url": "/sobreaviso/", "nome": "Sobreaviso e plantão", "tag": "Súmula 428 do TST",
+     "resumo": "Celular ligado e disponível para a empresa no descanso."},
 ]
 
 PERFIS = [
@@ -47,6 +73,14 @@ SITUACOES = [
     ("trabalho-externo", "Trabalho externo (art. 62, I)"),
     ("teletrabalho", "Home office ou teletrabalho (art. 62, III)"),
     ("bancario", "Bancário: gerente ou cargo de confiança"),
+    ("pejotizacao", "Contratado como PJ (pejotização)"),
+    ("equiparacao-salarial", "Equiparação salarial"),
+    ("acumulo-e-desvio-de-funcao", "Acúmulo ou desvio de função"),
+    ("assedio-moral", "Assédio moral ou metas abusivas"),
+    ("burnout-e-doenca-ocupacional", "Burnout ou doença ocupacional"),
+    ("rescisao-indireta", "Rescisão indireta"),
+    ("plr-bonus-e-comissoes", "PLR, bônus ou comissões"),
+    ("sobreaviso", "Sobreaviso ou plantão"),
     ("outra", "Outra situação"),
 ]
 
@@ -88,7 +122,8 @@ def org_jsonld():
             {"@type": "Country", "name": "Brasil"},
         ],
         "knowsAbout": ["Direito do Trabalho", "Horas extras", "Cargo de confiança",
-                       "Trabalho externo", "Teletrabalho", "Art. 62 da CLT"],
+                       "Trabalho externo", "Teletrabalho", "Art. 62 da CLT", "Pejotização",
+                       "Equiparação salarial", "Assédio moral", "Rescisão indireta", "Sobreaviso"],
     }
 
 
@@ -122,11 +157,11 @@ def breadcrumb_html(crumbs):
     return '<nav class="breadcrumb" aria-label="Você está em">' + '<span aria-hidden="true">/</span>'.join(partes) + "</nav>"
 
 
-def page_hero(crumbs, eyebrow, h1, lead, situacao=None, cta2=None):
-    ctas = ""
+def page_hero(crumbs, eyebrow, h1, lead, situacao=None, cta2=None, extra=""):
+    ctas = extra
     if situacao is not None:
         href = "/contato/" + ("?situacao=" + situacao if situacao else "")
-        ctas = '<div class="hero-ctas"><a class="btn btn-solid-light" href="' + href + '">Enviar meu caso para análise</a>'
+        ctas += '<div class="hero-ctas"><a class="btn btn-solid-light" href="' + href + '">Enviar meu caso para análise</a>'
         if cta2:
             ctas += '<a class="btn btn-ghost-light" href="' + cta2[1] + '">' + cta2[0] + "</a>"
         ctas += "</div>"
@@ -178,40 +213,72 @@ def cta_band(titulo="Sua jornada deixou rastros?",
     )
 
 
-def perfis_cards(nivel="h3"):
-    cards = ""
-    for p in PERFIS:
-        cards += (
-            '<a class="perfil-card" href="/perfis/' + p["slug"] + '/">'
-            '<span class="tag">' + p["tag"] + "</span>"
-            "<" + nivel + ">" + p["nome"] + "</" + nivel + ">"
-            "<p>" + p["resumo"] + "</p>"
-            '<span class="mais">Ver a situação →</span></a>'
+def cards(itens, nivel="h3", mais="Ver o tema →", classe="perfis-grid"):
+    """itens: lista de (url, tag, nome, resumo)."""
+    html = ""
+    for url, tag, nome, resumo in itens:
+        html += (
+            '<a class="perfil-card" href="' + url + '">'
+            + ('<span class="tag">' + tag + "</span>" if tag else "")
+            + "<" + nivel + ">" + nome + "</" + nivel + ">"
+            "<p>" + resumo + "</p>"
+            '<span class="mais">' + mais + "</span></a>"
         )
-    return '<div class="perfis-grid">' + cards + "</div>"
+    return '<div class="' + classe + '">' + html + "</div>"
+
+
+def perfis_cards(nivel="h3"):
+    return cards([("/perfis/" + p["slug"] + "/", p["tag"], p["nome"], p["resumo"]) for p in PERFIS],
+                 nivel, "Ver a situação →")
+
+
+def temas_cards(nivel="h3"):
+    return cards([(u, TEMAS_RESUMO[u][0], n, TEMAS_RESUMO[u][1]) for u, n in TEMAS], nivel)
+
+
+def outros_cards(nivel="h3", excluir=None):
+    return cards([(t["url"], t["tag"], t["nome"], t["resumo"]) for t in OUTROS_TEMAS if t["url"] != excluir], nivel,
+                 classe="perfis-grid quatro")
 
 
 # ── Cabeçalho e rodapé ──────────────────────────────────────────────────────
 
 def _nav():
-    temas = "".join('<a href="' + u + '">' + n + "</a>" for u, n in TEMAS)
+    col = lambda titulo, links: (
+        '<div class="drop-col"><span class="drop-title">' + titulo + "</span>"
+        + "".join('<a href="' + u + '">' + n + "</a>" for u, n in links) + "</div>"
+    )
+    atuacao = (
+        col("Art. 62 da CLT", TEMAS + [("/perfis/bancario/", "Bancários")])
+        + col("Outros temas", [(t["url"], t["nome"]) for t in OUTROS_TEMAS])
+        + '<a class="drop-all" href="/atuacao/">Ver todas as áreas →</a>'
+    )
     perfis = "".join('<a href="/perfis/' + p["slug"] + '/">' + p["nome"] + "</a>" for p in PERFIS)
     perfis += '<a href="/perfis/">Todas as situações</a>'
+    escritorio = (
+        '<a href="/escritorio/">Quem somos</a>'
+        '<a href="/como-funciona/">Como funciona</a>'
+        '<a href="/perguntas-frequentes/">Perguntas frequentes</a>'
+        '<a href="/contato/">Contato</a>'
+    )
+    item = lambda rotulo, url, drop, extra="": (
+        '<div class="nav-item"><a href="' + url + '">' + rotulo
+        + ' <span class="caret" aria-hidden="true">▾</span></a>'
+        '<div class="nav-drop' + extra + '">' + drop + "</div></div>"
+    )
     return (
         '<nav class="site-nav" aria-label="Navegação principal">'
-        '<div class="nav-item"><a href="/#atuacao">Atuação <span class="caret" aria-hidden="true">▾</span></a>'
-        '<div class="nav-drop">' + temas + "</div></div>"
-        '<div class="nav-item"><a href="/perfis/">Para quem é <span class="caret" aria-hidden="true">▾</span></a>'
-        '<div class="nav-drop">' + perfis + "</div></div>"
-        '<a href="/como-funciona/">Como funciona</a>'
-        '<a href="/escritorio/">O escritório</a>'
-        '<a href="/perguntas-frequentes/">Dúvidas</a>'
+        + item("Atuação", "/atuacao/", atuacao, " duplo")
+        + item("Para quem é", "/perfis/", perfis)
+        + item("O escritório", "/escritorio/", escritorio)
+        + '<a href="/artigos/">Artigos</a>'
         "</nav>"
     )
 
 
 def _mobile():
     temas = "".join('<a class="sub" href="' + u + '">' + n + "</a>" for u, n in TEMAS)
+    temas += '<a class="sub" href="/atuacao/#outros-temas">Outros temas</a>'
     perfis = "".join('<a class="sub" href="/perfis/' + p["slug"] + '/">' + p["nome"] + "</a>" for p in PERFIS)
     return (
         '<div class="mobile-menu" id="mobileMenu">'
@@ -219,8 +286,9 @@ def _mobile():
         '<span class="mobile-group">Atuação</span>' + temas
         + '<span class="mobile-group">Para quem é</span>' + perfis
         + '<span class="mobile-group">O escritório</span>'
-        '<a class="sub" href="/como-funciona/">Como funciona</a>'
         '<a class="sub" href="/escritorio/">Quem somos</a>'
+        '<a class="sub" href="/como-funciona/">Como funciona</a>'
+        '<a class="sub" href="/artigos/">Artigos</a>'
         '<a class="sub" href="/perguntas-frequentes/">Perguntas frequentes</a>'
         '<a class="btn btn-solid-light" href="/contato/">Fale conosco</a>'
         "</div>"
@@ -256,12 +324,14 @@ def footer():
     return (
         '<footer class="site-footer">'
         '<div class="footer-cols">'
-        + col("Atuação", TEMAS)
+        + col("Art. 62 da CLT", TEMAS + [("/perfis/bancario/", "Bancários"), ("/atuacao/", "Todas as áreas")])
+        + col("Outros temas", [(t["url"], t["nome"]) for t in OUTROS_TEMAS])
         + col("Para quem é", [("/perfis/" + p["slug"] + "/", p["nome"]) for p in PERFIS])
-        + col("O escritório", [("/como-funciona/", "Como funciona"), ("/escritorio/", "Quem somos"),
-                               ("/perguntas-frequentes/", "Perguntas frequentes"), ("/contato/", "Contato")])
-        + col("Atendimento", [("/advogado-trabalhista-alphaville/", "Alphaville e Barueri"),
-                              ("/advogado-trabalhista-sao-paulo/", "São Paulo"),
+        + col("O escritório", [("/escritorio/", "Quem somos"), ("/como-funciona/", "Como funciona"),
+                               ("/artigos/", "Artigos"), ("/perguntas-frequentes/", "Perguntas frequentes"),
+                               ("/contato/", "Contato")])
+        + col("Atendimento", [("/advogado-trabalhista-sao-paulo/", "São Paulo"),
+                              ("/advogado-trabalhista-alphaville/", "Alphaville e Barueri"),
                               ("/aviso-de-golpe/", "Aviso de golpe"), ("/privacidade/", "Privacidade")])
         + "</div>"
         '<img class="footer-mark" src="/pgm-logo-light.png" alt="PGM Advogados">'
@@ -281,12 +351,16 @@ def footer():
     )
 
 
-def pagina(caminho, titulo, descricao, corpo, jsonld_extra=(), og_titulo=None, indexar=True):
+def pagina(caminho, titulo, descricao, corpo, jsonld_extra=(), og_titulo=None, indexar=True,
+           og_tipo="website", liquid=False, ld_bruto=""):
+    """liquid=True: titulo, descricao e caminho já vêm como expressões Liquid (layout do blog)
+    e não são escapados aqui."""
+    esc = (lambda x: x) if liquid else escape
     url = DOMINIO + caminho
     blocos_ld = [org_jsonld()] + list(jsonld_extra)
     ld = "".join(
         '<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False) + "</script>" for b in blocos_ld
-    )
+    ) + ld_bruto
     og_titulo = og_titulo or titulo
     robots = "index, follow" if indexar else "noindex, follow"
     return (
@@ -294,25 +368,25 @@ def pagina(caminho, titulo, descricao, corpo, jsonld_extra=(), og_titulo=None, i
         '<html lang="pt-BR">\n<head>\n'
         '<meta charset="UTF-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
-        "<title>" + escape(titulo) + "</title>\n"
-        '<meta name="description" content="' + escape(descricao) + '">\n'
+        "<title>" + esc(titulo) + "</title>\n"
+        '<meta name="description" content="' + esc(descricao) + '">\n'
         '<meta name="robots" content="' + robots + '">\n'
         + ('<link rel="canonical" href="' + url + '">\n' if indexar else "")
         + '<meta name="author" content="PGM Advogados">\n'
         '<meta name="theme-color" content="#5C0323">\n'
-        '<meta property="og:type" content="website">\n'
+        '<meta property="og:type" content="' + og_tipo + '">\n'
         '<meta property="og:site_name" content="PGM Advogados">\n'
         '<meta property="og:locale" content="pt_BR">\n'
         '<meta property="og:url" content="' + url + '">\n'
-        '<meta property="og:title" content="' + escape(og_titulo) + '">\n'
-        '<meta property="og:description" content="' + escape(descricao) + '">\n'
+        '<meta property="og:title" content="' + esc(og_titulo) + '">\n'
+        '<meta property="og:description" content="' + esc(descricao) + '">\n'
         '<meta property="og:image" content="' + OG_IMAGE + '">\n'
         '<meta property="og:image:width" content="1200">\n'
         '<meta property="og:image:height" content="630">\n'
         '<meta property="og:image:alt" content="PGM Advogados — A jornada de trabalho deixa rastros.">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
-        '<meta name="twitter:title" content="' + escape(og_titulo) + '">\n'
-        '<meta name="twitter:description" content="' + escape(descricao) + '">\n'
+        '<meta name="twitter:title" content="' + esc(og_titulo) + '">\n'
+        '<meta name="twitter:description" content="' + esc(descricao) + '">\n'
         '<meta name="twitter:image" content="' + OG_IMAGE + '">\n'
         '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
         '<link rel="preconnect" href="https://fonts.googleapis.com">\n'

@@ -6,22 +6,32 @@ Uso (na raiz do repositório):  python3 _fonte/gerar_site.py
 Regras de redação (Provimento 205/2021): sem "especialista" (art. 3º, III, enquanto não houver
 título informado), sem gratuidade ou valores (art. 3º, I), sem superlativos ou comparação
 (art. 3º, IV), sem resultados ou casos do escritório (art. 4º, § 2º).
+
+Linha editorial (dez/2026): o site explica a regra geral e os sinais de cada situação, sem virar
+um manual. Provas, documentos, prazos do caso concreto e estratégia ficam para a conversa com o
+advogado.
+
+Blog: os artigos ficam em _posts/ (Markdown) e são montados pelo Jekyll do GitHub Pages com o
+layout _layouts/artigo.html, que este script gera. Páginas com Liquid (início, lista de artigos,
+sitemap) recebem front matter ("---") para o Jekyll processá-las.
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import (  # noqa: E402
-    DOMINIO, PERFIS, SITUACOES, TEMAS, ENDERECO_1, ENDERECO_2, TELEFONE, EMAIL,
+    DOMINIO, PERFIS, SITUACOES, TEMAS, OUTROS_TEMAS, ENDERECO_1, ENDERECO_2, TELEFONE, EMAIL,
     pagina, page_hero, lei, faq_html, faq_jsonld, breadcrumb_jsonld, aside_cta, aside_links,
-    cta_band, perfis_cards, whats_link,
+    cta_band, perfis_cards, temas_cards, outros_cards, whats_link,
 )
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GERADAS = []  # (caminho, prioridade) para o sitemap
+FRONT_MATTER = "---\nlayout: null\n---\n"
+ANOS = "8 anos"  # experiência na área trabalhista
 
 
-def salvar(caminho, html, prioridade="0.7", sitemap=True):
+def salvar(caminho, html, prioridade="0.7", sitemap=True, liquid=False):
     if caminho == "/":
         destino = os.path.join(RAIZ, "index.html")
     elif caminho.endswith(".html"):
@@ -30,39 +40,62 @@ def salvar(caminho, html, prioridade="0.7", sitemap=True):
         destino = os.path.join(RAIZ, caminho.strip("/"), "index.html")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     with open(destino, "w", encoding="utf-8") as f:
-        f.write(html)
+        f.write((FRONT_MATTER if liquid else "") + html)
     if sitemap:
         GERADAS.append((caminho, prioridade))
 
 
 INICIO = ("Início", "/")
+ATUACAO = ("Atuação", "/atuacao/")
+
+
+def fecho(texto=None):
+    """Fechamento padrão das páginas de tema: a regra geral está aqui; o caso, na conversa."""
+    texto = texto or ("Este texto explica a regra geral. Se ela se aplica ao seu caso depende de detalhes da sua "
+                      "rotina e dos registros que existem — e é isso que o advogado analisa com você na primeira "
+                      "conversa.")
+    return "<h2>Cada caso depende da rotina</h2><p>" + texto + "</p>"
+
+
+def ul(itens):
+    return "<ul>" + "".join("<li>" + i + "</li>" for i in itens) + "</ul>"
+
+
+def outro(url):
+    t = next(t for t in OUTROS_TEMAS if t["url"] == url)
+    return (t["url"], t["nome"])
+
 
 # ════════════════════════════════════════════════════════════════════════════
 # HOME
 # ════════════════════════════════════════════════════════════════════════════
 
-FAQ_HOME = [
-    ("Tenho cargo de confiança. Posso ter direito a hora extra?",
-     "Pode. O art. 62, II da CLT só afasta o controle de jornada quando há poder real de gestão e um padrão "
-     "salarial pelo menos 40% acima do cargo efetivo. O nome do cargo na carteira não decide: o que decide é a "
-     "rotina."),
-    ("Recebo gratificação de função. Isso basta para ser cargo de confiança?",
-     "Não. A gratificação é só um dos requisitos. Sem autonomia para decidir e representar a empresa, o "
-     "enquadramento não se sustenta, mesmo com a gratificação."),
-    ("Trabalho na rua. A empresa diz que meu horário é livre.",
-     "A exceção do trabalho externo vale só quando é impossível acompanhar o horário. Roteiro definido, "
-     "aplicativo com check-in, metas diárias e reuniões fixas mostram que a jornada podia ser controlada."),
-    ("Trabalho em home office. Tenho direito a hora extra?",
-     "Depende do tipo de teletrabalho. Desde a Lei 14.442/2022, só o teletrabalho por produção ou tarefa fica "
-     "fora do controle de jornada. Quem trabalha por jornada, mesmo em casa, tem direito ao controle de horário."),
-    ("Quanto tempo tenho para entrar com uma ação?",
-     "Até dois anos depois do fim do contrato. A ação alcança os últimos cinco anos trabalhados. Por isso, a "
-     "verificação do prazo é a primeira coisa que o escritório faz."),
-    ("Como é a primeira conversa?",
-     "Você conta como era a sua rotina e mostra os documentos que tiver. O advogado diz com clareza se há base "
-     "para uma ação e quais são os riscos. As condições de contratação são explicadas por escrito antes de "
-     "qualquer providência."),
-]
+FAQ_CARGO = ("Tenho cargo de confiança. Posso ter direito a hora extra?",
+             "Pode. O art. 62, II da CLT só afasta o controle de jornada quando há poder real de gestão e um padrão "
+             "salarial pelo menos 40% acima do cargo efetivo. O nome do cargo na carteira não decide: o que decide é "
+             "a rotina.")
+FAQ_GRATIFICACAO = ("Recebo gratificação de função. Isso basta para ser cargo de confiança?",
+                    "Não. A gratificação é só um dos requisitos. Sem autonomia para decidir e representar a empresa, o "
+                    "enquadramento não se sustenta, mesmo com a gratificação.")
+FAQ_RUA = ("Trabalho na rua. A empresa diz que meu horário é livre.",
+           "A exceção do trabalho externo vale só quando é impossível acompanhar o horário. Roteiro definido, "
+           "aplicativo com check-in e metas diárias costumam mostrar que a jornada podia ser controlada.")
+FAQ_HOME_OFFICE = ("Trabalho em home office. Tenho direito a hora extra?",
+                   "Depende do tipo de teletrabalho. Desde a Lei 14.442/2022, só o teletrabalho por produção ou tarefa "
+                   "fica fora do controle de jornada. Quem trabalha por jornada, mesmo em casa, tem direito ao controle "
+                   "de horário.")
+FAQ_PJ = ("Fui contratado como PJ, mas trabalhava como empregado. Posso discutir isso?",
+          "Pode. O que define a relação de emprego são os fatos — trabalho pessoal, contínuo, subordinado e pago —, não "
+          "a forma do contrato. O tema também está em discussão no STF, o que é considerado na análise de cada caso.")
+FAQ_PRAZO = ("Existe prazo para entrar com uma ação?",
+             "Existe. Em regra, a ação pode ser proposta até dois anos depois da saída da empresa, e quanto mais o tempo "
+             "passa, menos períodos ela alcança. Por isso vale conversar com um advogado o quanto antes.")
+FAQ_CONVERSA = ("Como é a primeira conversa?",
+                "Você conta como era a sua rotina. O advogado explica se há base para uma ação, quais são os riscos e o "
+                "que pode ajudar no seu caso. As condições de contratação são apresentadas por escrito antes de "
+                "qualquer providência.")
+
+FAQ_HOME = [FAQ_CARGO, FAQ_PJ, FAQ_PRAZO, FAQ_CONVERSA]
 
 TABS = """
 <div class="tabs" id="atuacaoTabs">
@@ -161,13 +194,32 @@ def triagem_html():
 
 
 RASTROS = [
-    ("E-mails e mensagens", "Enviados e recebidos fora do horário, com cobranças e pedidos de retorno."),
-    ("Login e VPN", "Horários de acesso a sistemas, e-mail corporativo e redes da empresa."),
-    ("Aplicativos de rota", "Check-in, GPS, fotos com horário e roteiros definidos pela empresa."),
-    ("Relatórios", "Fechamentos diários, planilhas e indicadores enviados com hora marcada."),
-    ("Agenda e reuniões", "Convites, reuniões fixas no início ou no fim do dia, plantões."),
-    ("Testemunhas", "Colegas que viviam a mesma rotina e podem contar como ela era."),
+    ("E-mails e mensagens", "Cobranças e pedidos de retorno fora do horário."),
+    ("Sistemas e logins", "Horários de acesso a sistemas, e-mail e VPN."),
+    ("Aplicativos e rotas", "Check-in, GPS e roteiros definidos pela empresa."),
+    ("Colegas de trabalho", "Quem viveu a mesma rotina sabe como ela era."),
 ]
+
+# Artigos mais recentes na página inicial (Liquid, processado pelo Jekyll).
+ARTIGOS_HOME = (
+    "{% if site.posts.size > 0 %}"
+    '<section class="section section-alt" id="artigos"><div>'
+    '<p class="eyebrow">Artigos</p>'
+    "<h2>Conteúdo sobre os direitos de quem trabalha</h2>"
+    '<p class="section-lead">Textos curtos sobre jornada, cargos de gestão e outros temas do Direito do Trabalho.</p>'
+    '<div class="perfis-grid">'
+    "{% for post in site.posts limit:3 %}"
+    '<a class="perfil-card artigo-card" href="{{ post.url }}">'
+    '<span class="tag">{{ post.date | date: "%d/%m/%Y" }}</span>'
+    "<h3>{{ post.title | escape }}</h3>"
+    "<p>{{ post.description | escape }}</p>"
+    '<span class="mais">Ler o artigo →</span></a>'
+    "{% endfor %}"
+    "</div>"
+    '<a class="section-link" href="/artigos/">Ver todos os artigos →</a>'
+    "</div></section>"
+    "{% endif %}"
+)
 
 
 def home():
@@ -175,7 +227,6 @@ def home():
         '<div class="rastro"><span class="num">' + str(i).zfill(2) + "</span><h3>" + t + "</h3><p>" + d + "</p></div>"
         for i, (t, d) in enumerate(RASTROS, start=1)
     )
-    equipe = equipe_cards()
     corpo = (
         '<section class="hero" id="inicio">'
         '<canvas id="kineticGrid" aria-hidden="true"></canvas>'
@@ -193,16 +244,17 @@ def home():
         "</section>"
 
         '<section class="cred" id="credibilidade">'
+        '<div class="cred-item"><h3>' + ANOS + ' na área trabalhista</h3><p>Experiência dedicada ao Direito do Trabalho.</p></div>'
         '<div class="cred-item"><h3>Só pelo trabalhador</h3><p>O escritório atua no polo do reclamante. Não defende empresas.</p></div>'
         '<div class="cred-item"><h3>Foco no art. 62 da CLT</h3><p>Cargo de confiança, trabalho externo e teletrabalho.</p></div>'
-        '<div class="cred-item"><h3>Alphaville e videochamada</h3><p>Atendimento presencial em Barueri/SP e a distância.</p></div>'
+        '<div class="cred-item"><h3>São Paulo e videochamada</h3><p>Atendimento presencial em São Paulo e a distância.</p></div>'
         "</section>"
 
         '<section class="section" id="para-quem">'
         '<p class="eyebrow">Para quem é</p>'
         "<h2>Cargos que costumam ficar fora do controle de jornada</h2>"
-        '<p class="section-lead">Escolha a situação mais próxima da sua. Cada página explica como costuma ser a rotina, '
-        "por que o enquadramento falha e o que observar no seu caso.</p>"
+        '<p class="section-lead">Escolha a situação mais próxima da sua e veja como costuma ser a rotina e por que o '
+        "enquadramento pode falhar.</p>"
         + perfis_cards()
         + "</section>"
 
@@ -215,23 +267,31 @@ def home():
         "são devidas. É exatamente aí que atuamos.</p>"
         + TABS + "</div></section>"
 
-        '<section class="section" id="triagem-sec">'
-        '<p class="eyebrow">Triagem</p>'
+        '<section class="section" id="outros-temas">'
+        '<p class="eyebrow">Outros temas</p>'
+        "<h2>O que costuma vir junto</h2>"
+        '<p class="section-lead">Quem ocupa cargo de gestão ou trabalha com metas raramente enfrenta um problema só. '
+        "Estes temas também fazem parte da atuação do escritório.</p>"
+        + outros_cards()
+        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação →</a>'
+        "</section>"
+
+        '<section class="section section-alt" id="triagem-sec">'
+        '<div><p class="eyebrow">Triagem</p>'
         "<h2>Seu cargo se enquadra?</h2>"
         '<p class="section-lead">Quatro perguntas sobre a sua rotina. Elas não dão um diagnóstico: servem para o '
         "advogado chegar à primeira conversa já sabendo o essencial.</p>"
         + triagem_html()
-        + "</section>"
+        + "</div></section>"
 
-        '<section class="section section-alt" id="rastros">'
-        '<div><p class="eyebrow">Onde ficam os rastros</p>'
-        "<h2>A jornada real aparece em registros do dia a dia</h2>"
-        '<p class="section-lead">Mesmo sem cartão de ponto, o horário de trabalho deixa marcas. São elas que mostram '
-        "se a jornada podia ser controlada.</p>"
-        '<div class="rastros">' + rastros + "</div>"
-        '<p class="rastros-nota">Guarde o que já está com você, como mensagens recebidas no seu celular. Não copie '
-        "documentos sigilosos da empresa: em caso de dúvida, pergunte antes ao advogado.</p>"
-        "</div></section>"
+        '<section class="section" id="rastros">'
+        '<p class="eyebrow">Onde ficam os rastros</p>'
+        "<h2>A jornada real aparece no dia a dia</h2>"
+        '<p class="section-lead">Mesmo sem cartão de ponto, o horário de trabalho deixa marcas.</p>'
+        '<div class="rastros quatro">' + rastros + "</div>"
+        '<p class="rastros-nota">Quais registros fazem diferença no seu caso é algo que o advogado avalia com você, '
+        "na primeira conversa.</p>"
+        "</section>"
 
         '<section class="quote"><blockquote>"Onde há controle de jornada, há direito. Nosso trabalho é provar esse '
         'controle."</blockquote></section>'
@@ -248,21 +308,22 @@ def home():
         '<a class="section-link" href="/como-funciona/">Ver como funciona o atendimento →</a>'
         "</div></section>"
 
-        '<section class="section" id="equipe">'
+        '<section class="section" id="escritorio">'
         '<p class="eyebrow">O escritório</p>'
         "<h2>Pessoa, Gomes e Moura Advogados</h2>"
-        '<p class="section-lead">Advocacia trabalhista de rigor técnico, com análise minuciosa da prova e uma estratégia '
-        "construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
-        + equipe
-        + '<a class="section-link" href="/escritorio/">Conhecer o escritório →</a>'
+        '<p class="section-lead">São ' + ANOS + " de experiência na advocacia trabalhista, com análise minuciosa da "
+        "prova e uma estratégia construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
+        '<a class="section-link" href="/escritorio/">Conhecer o escritório →</a>'
         "</section>"
 
-        '<section class="section section-alt" id="duvidas">'
-        '<div><p class="eyebrow">Dúvidas</p>'
+        + ARTIGOS_HOME +
+
+        '<section class="section" id="duvidas">'
+        '<p class="eyebrow">Dúvidas</p>'
         "<h2>Perguntas frequentes</h2>"
         + faq_html(FAQ_HOME, titulo=None)
         + '<a class="section-link" href="/perguntas-frequentes/">Ver todas as perguntas →</a>'
-        "</div></section>"
+        "</section>"
 
         '<section class="contato" id="contato">'
         '<p class="eyebrow eyebrow-light">Fale conosco</p>'
@@ -279,24 +340,24 @@ def home():
     html = pagina(
         "/",
         "PGM Advogados — Advocacia trabalhista para cargos de gestão | Art. 62 CLT",
-        "Advocacia trabalhista pelo trabalhador em cargo de confiança, trabalho externo e home office. "
-        "Onde há controle de jornada, há direito. Alphaville, Barueri/SP.",
+        "Advocacia trabalhista pelo trabalhador: cargo de confiança, trabalho externo, home office, pejotização e "
+        "outros temas. Atendimento presencial em São Paulo e por videochamada.",
         corpo,
         jsonld_extra=[faq_jsonld(FAQ_HOME)],
         og_titulo="PGM Advogados — A jornada de trabalho deixa rastros",
     )
-    salvar("/", html, "1.0")
+    salvar("/", html, "1.0", liquid=True)
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# EQUIPE
+# EQUIPE (fora do site por enquanto; preencher e regerar para voltar a exibir)
 # ════════════════════════════════════════════════════════════════════════════
 
 EQUIPE = [
     # nome, OAB, título exibido, iniciais, linha extra (formação — preencher quando informada)
-    # ("Lauro Moura Luiz Junior", "OAB/SP 538.842", "Advogado", "LM", ""),  # retirado por enquanto (09/12/2026)
-    ("Beatriz Fernanda Moura Luz", "OAB/SP 422.939", "Advogada", "BM", ""),
-    ("Lucas Pessoa Rodrigues", "OAB/SP 537.988", "Advogado", "LP", ""),
+    # ("Lauro Moura Luiz Junior", "OAB/SP 538.842", "Advogado", "LM", ""),       # retirado em 09/12/2026
+    # ("Beatriz Fernanda Moura Luz", "OAB/SP 422.939", "Advogada", "BM", ""),    # retirada em 09/12/2026
+    # ("Lucas Pessoa Rodrigues", "OAB/SP 537.988", "Advogado", "LP", ""),        # retirado em 09/12/2026
 ]
 
 
@@ -314,24 +375,55 @@ def equipe_cards():
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# PÁGINAS DE TEMA
+# ATUAÇÃO: hub + temas do art. 62 + outros temas
 # ════════════════════════════════════════════════════════════════════════════
 
-def pagina_tema(caminho, situacao, titulo_tag, descricao, eyebrow, h1, lead, prosa, faq, relacionados):
-    crumbs = [INICIO, ("Atuação", "/#atuacao"), (h1, caminho)]
+def atuacao_hub():
+    crumbs = [INICIO, ATUACAO]
     corpo = (
-        page_hero(crumbs, eyebrow, h1, lead, situacao=situacao, cta2=("Meu cargo se enquadra?", "/#triagem-sec"))
+        page_hero(crumbs, "Atuação", "Áreas de atuação",
+                  "O foco do escritório são as exceções do art. 62 da CLT. Na prática, quem ocupa cargo de gestão ou "
+                  "trabalha com metas costuma enfrentar outros problemas junto — e eles também são analisados.",
+                  situacao="")
+        + '<section class="section"><p class="eyebrow">Foco do escritório</p><h2>Art. 62 da CLT</h2>'
+        '<p class="section-lead">Quando a empresa diz que o seu cargo não tem controle de jornada.</p>'
+        + temas_cards(nivel="h3")
+        + '<p class="section-lead">Bancários têm regras próprias: veja a página sobre '
+        '<a href="/perfis/bancario/">gerente e cargo de confiança bancário</a>.</p></section>'
+        '<section class="section section-alt" id="outros-temas"><div><p class="eyebrow">Outros temas</p>'
+        "<h2>O que costuma vir junto</h2>"
+        '<p class="section-lead">Contratos, salário, metas e saúde: situações comuns na rotina de quem ocupa cargo '
+        "de gestão.</p>"
+        + outros_cards(nivel="h3")
+        + "</div></section>"
+        + cta_band()
+    )
+    salvar("/atuacao/", pagina("/atuacao/", "Áreas de atuação em Direito do Trabalho | PGM Advogados",
+                               "Cargo de confiança, trabalho externo e teletrabalho (art. 62 da CLT), pejotização, "
+                               "equiparação salarial, assédio moral, rescisão indireta e outros temas trabalhistas.",
+                               corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.9")
+
+
+def pagina_tema(caminho, situacao, titulo_tag, descricao, eyebrow, h1, lead, prosa, faq, relacionados,
+                veja_tambem, prioridade="0.9", outro_tema=False):
+    crumbs = [INICIO, ATUACAO, (h1, caminho)]
+    lateral_temas = [(u, n) for u, n in TEMAS if u != caminho]
+    cta2 = None if outro_tema else ("Meu cargo se enquadra?", "/#triagem-sec")
+    corpo = (
+        page_hero(crumbs, eyebrow, h1, lead, situacao=situacao, cta2=cta2)
         + '<div class="page-body"><article class="prose">' + prosa
         + faq_html(faq)
         + "</article>"
-        '<aside class="aside">' + aside_cta(situacao) + aside_links("Situações relacionadas", relacionados)
-        + aside_links("Outros temas", [(u, n) for u, n in TEMAS if u != caminho])
+        '<aside class="aside">' + aside_cta(situacao)
+        + aside_links("Relação com o art. 62" if outro_tema else "Situações relacionadas", relacionados)
+        + ("" if outro_tema else aside_links("Art. 62 da CLT", lateral_temas))
+        + aside_links("Veja também", veja_tambem)
         + "</aside></div>"
         + cta_band()
     )
     html = pagina(caminho, titulo_tag, descricao, corpo,
                   jsonld_extra=[breadcrumb_jsonld(crumbs), faq_jsonld(faq)])
-    salvar(caminho, html, "0.9")
+    salvar(caminho, html, prioridade)
 
 
 def cargo_de_confianca():
@@ -344,47 +436,23 @@ def cargo_de_confianca():
               "de confiança, compreendendo a gratificação de função, se houver, for inferior ao valor do respectivo "
               "salário efetivo acrescido de 40% (quarenta por cento).",
               "CLT, art. 62, II e parágrafo único")
-        + "<p>Na prática, a exceção depende de dois requisitos ao mesmo tempo: <strong>poderes de gestão de verdade</strong> "
-        "e um <strong>padrão salarial pelo menos 40% acima</strong> do cargo efetivo. Faltando um deles, o empregado volta "
-        "ao regime comum de jornada, com direito a horas extras, intervalos e descanso entre jornadas.</p>"
-        "<p>Em regra, é a empresa quem precisa demonstrar que o enquadramento é real.</p>"
+        + "<p>Na prática, a exceção exige dois requisitos ao mesmo tempo: <strong>poderes de gestão de verdade</strong> "
+        "e um <strong>padrão salarial pelo menos 40% acima</strong> do cargo efetivo. Faltando um deles, valem as "
+        "regras comuns de jornada, com horas extras, intervalos e descanso.</p>"
 
         "<h2>Sinais de que o cargo existe só no papel</h2>"
-        "<ul>"
-        "<li>Você não podia admitir, demitir ou punir sem a aprovação de alguém acima.</li>"
-        "<li>Metas, prioridades e escalas vinham prontas da diretoria ou da regional.</li>"
-        "<li>Havia horário cobrado, mesmo sem ponto: mensagens, reuniões fixas, relatórios com hora marcada.</li>"
-        "<li>Um superior no mesmo local tomava as decisões que importavam.</li>"
-        "<li>A gratificação não chegava a 40% do salário do cargo efetivo, ou nem existia.</li>"
-        "<li>A promoção mudou o nome do cargo, mas não mudou a rotina.</li>"
-        "</ul>"
-
-        "<h2>O que costuma servir de prova</h2>"
-        "<p>A rotina real aparece em registros que a própria empresa produz:</p>"
-        "<ul>"
-        "<li>e-mails e mensagens com cobrança de horário ou de presença;</li>"
-        "<li>organogramas, descrições de cargo e tabelas de alçada (quem aprovava o quê);</li>"
-        "<li>contracheques que mostram a gratificação, ou a falta dela;</li>"
-        "<li>convites de reunião e relatórios enviados com hora marcada;</li>"
-        "<li>colegas que trabalharam com você e conhecem a rotina.</li>"
-        "</ul>"
-        '<p class="nota">Guarde o que já está com você, como mensagens recebidas no seu celular. Não copie documentos '
-        "sigilosos da empresa: em caso de dúvida, pergunte antes ao advogado.</p>"
-
-        "<h2>Prazo</h2>"
-        "<p>A ação pode ser proposta até dois anos depois do fim do contrato e alcança os últimos cinco anos trabalhados. "
-        "Quem ainda está na empresa também pode buscar orientação.</p>"
+        + ul(["As decisões importantes dependiam da aprovação de alguém acima.",
+              "Metas, escalas e prioridades vinham prontas da diretoria ou da regional.",
+              "Havia horário cobrado, mesmo sem ponto.",
+              "A promoção mudou o nome do cargo, mas não mudou a rotina."])
+        + fecho()
     )
     faq = [
         ("Recebo gratificação de 40%. Então não tenho direito a hora extra?",
          "A gratificação é só um dos requisitos. Sem poderes reais de gestão, o enquadramento no art. 62, II não se "
          "sustenta, mesmo com a gratificação."),
         ("Meu cargo é de gerente na carteira de trabalho. Isso encerra a discussão?",
-         "Não. O que vale é a função exercida de fato, não o nome anotado. Em regra, cabe à empresa demonstrar que o "
-         "enquadramento é real."),
-        ("Tenho subordinados. Isso basta para ser cargo de confiança?",
-         "Coordenar uma equipe não é o mesmo que ter poder de gestão. O que pesa é a autonomia para decidir e "
-         "representar a empresa, não o número de pessoas abaixo de você."),
+         "Não. O que vale é a função exercida de fato, não o nome anotado."),
     ]
     pagina_tema(
         "/cargo-de-confianca/", "cargo-de-confianca",
@@ -398,6 +466,7 @@ def cargo_de_confianca():
         [("/perfis/gerente-de-loja/", "Gerente de loja ou filial"),
          ("/perfis/coordenador-e-supervisor/", "Coordenador e supervisor"),
          ("/perfis/bancario/", "Gerente e cargo de confiança bancário")],
+        [outro("/acumulo-e-desvio-de-funcao/"), outro("/equiparacao-salarial/"), outro("/assedio-moral/")],
     )
 
 
@@ -411,37 +480,21 @@ def trabalho_externo():
         + "<p>A palavra que decide é <strong>incompatível</strong>. Não basta o trabalho ser externo: o horário precisa "
         "ser impossível de acompanhar. Se a empresa sabia onde você estava e a que horas, a jornada era controlável.</p>"
 
-        "<h2>Formas de controle indireto</h2>"
-        "<ul>"
-        "<li>roteiro diário de visitas definido pela empresa;</li>"
-        "<li>aplicativo com check-in, fotos com horário, GPS ou rastreamento do veículo;</li>"
-        "<li>metas diárias com prazo para enviar relatório;</li>"
-        "<li>reunião obrigatória no início ou no fim do dia;</li>"
-        "<li>ligações e mensagens do supervisor ao longo do dia;</li>"
-        "<li>tablet ou sistema de pedidos que registra o horário de cada lançamento.</li>"
-        "</ul>"
-
-        "<h2>Onde isso é comum</h2>"
+        "<h2>Sinais de controle indireto</h2>"
+        + ul(["roteiro de visitas definido pela empresa;",
+              "aplicativo com check-in, GPS ou rastreamento do veículo;",
+              "metas diárias com relatório no fim do dia;",
+              "reuniões obrigatórias no início ou no fim do expediente."])
+        + "<h2>Onde isso é comum</h2>"
         "<p>Vendedores externos, gerentes comerciais de campo, promotores e repositores, representantes com vínculo de "
         "emprego, técnicos de campo, propagandistas, motoristas e entregadores com rota definida.</p>"
-
-        "<h2>O que costuma servir de prova</h2>"
-        "<ul>"
-        "<li>relatórios de visita e histórico do aplicativo;</li>"
-        "<li>pedidos e notas com horário de emissão;</li>"
-        "<li>mensagens do supervisor cobrando posição ou retorno;</li>"
-        "<li>registros de rastreamento do carro da empresa;</li>"
-        "<li>colegas de equipe que cumpriam o mesmo roteiro.</li>"
-        "</ul>"
+        + fecho()
     )
     faq = [
         ('A carteira diz "trabalho externo". Ainda assim posso ter direito a hora extra?',
          "A anotação é uma exigência da lei, mas não basta. Se o horário podia ser acompanhado, a exceção não se aplica."),
         ("A empresa nunca me pediu para bater ponto. Isso muda alguma coisa?",
          "Não. O que importa é se o controle era possível, não se a empresa escolheu usar o ponto."),
-        ("Eu montava o meu próprio roteiro. Ainda vale a pena analisar?",
-         "Liberdade real de horário pesa a favor da empresa. Mesmo assim, metas diárias, reuniões fixas e cobranças "
-         "por mensagem podem mostrar controle. Cada rotina precisa ser analisada."),
     ]
     pagina_tema(
         "/trabalho-externo/", "trabalho-externo",
@@ -454,6 +507,7 @@ def trabalho_externo():
         prosa, faq,
         [("/perfis/vendedor-externo/", "Vendedor e gerente comercial"),
          ("/perfis/representante-e-promotor/", "Promotor e representante em rota")],
+        [outro("/pejotizacao/"), outro("/plr-bonus-e-comissoes/"), outro("/sobreaviso/")],
     )
 
 
@@ -468,27 +522,14 @@ def teletrabalho():
         "No <strong>teletrabalho por jornada</strong>, há horário a cumprir, ainda que em casa — e as regras de jornada "
         "se aplicam. A forma do contrato importa, mas o que decide é a rotina.</p>"
 
-        "<h2>Onde o controle digital aparece</h2>"
-        "<ul>"
-        "<li>login e logout em sistemas, VPN e e-mail corporativo;</li>"
-        "<li>status em Teams, Slack ou ferramentas parecidas, com cobrança de estar on-line;</li>"
-        "<li>reuniões diárias com horário fixo;</li>"
-        "<li>cobranças por mensagem fora do expediente;</li>"
-        "<li>prazos curtos de resposta e relatórios de produtividade com horário.</li>"
-        "</ul>"
-
-        "<h2>Mensagens fora do horário</h2>"
-        "<p>Receber uma mensagem, sozinho, não basta. O que conta é a exigência de resposta, a frequência e o controle "
-        "sobre o seu tempo. A Súmula 428 do TST segue a mesma linha: o celular da empresa, por si só, não caracteriza "
-        "sobreaviso; ficar à disposição, sob controle da empresa, aguardando chamado no período de descanso, caracteriza.</p>"
-
-        "<h2>O que costuma servir de prova</h2>"
-        "<ul>"
-        "<li>prints de status e de mensagens com data e hora;</li>"
-        "<li>e-mails enviados e recebidos fora do horário;</li>"
-        "<li>convites de reunião e agendas compartilhadas;</li>"
-        "<li>colegas que trabalhavam na mesma equipe.</li>"
-        "</ul>"
+        "<h2>Sinais de controle no home office</h2>"
+        + ul(["login e logout em sistemas, VPN e e-mail corporativo;",
+              "status on-line cobrado pelo gestor;",
+              "reuniões diárias com horário fixo;",
+              "cobranças por mensagem fora do expediente."])
+        + '<p>Mensagens fora do horário também podem pesar, conforme a frequência e a exigência de resposta. Veja a '
+        'página sobre <a href="/sobreaviso/">sobreaviso e plantão</a>.</p>'
+        + fecho()
     )
     faq = [
         ("Meu contrato diz teletrabalho. Então não tenho hora extra?",
@@ -496,9 +537,6 @@ def teletrabalho():
          "teletrabalho por produção ou tarefa."),
         ("Trabalho em modelo híbrido. Como fica?",
          "A lógica é a mesma: dias em casa com horário a cumprir são jornada controlável, assim como os dias no escritório."),
-        ("Trabalho em home office desde antes de 2022. A regra nova vale para mim?",
-         "A mudança vale a partir de 2022. Períodos anteriores seguem a regra antiga, que tratava o teletrabalho de "
-         "forma mais ampla. Isso é analisado caso a caso."),
     ]
     pagina_tema(
         "/teletrabalho/", "teletrabalho",
@@ -510,6 +548,312 @@ def teletrabalho():
         "controle de horário. Só o teletrabalho por produção ou tarefa fica fora dele.",
         prosa, faq,
         [("/perfis/home-office/", "Profissional em home office")],
+        [outro("/sobreaviso/"), outro("/burnout-e-doenca-ocupacional/"), outro("/assedio-moral/")],
+    )
+
+
+# ── Outros temas ────────────────────────────────────────────────────────────
+
+def pagina_outro(url, titulo_tag, descricao, h1, lead, prosa, faq, art62, veja_tambem):
+    t = next(t for t in OUTROS_TEMAS if t["url"] == url)
+    situacao = url.strip("/")
+    pagina_tema(url, situacao, titulo_tag, descricao, t["tag"], h1, lead, prosa, faq,
+                art62, veja_tambem, prioridade="0.8", outro_tema=True)
+
+
+def outros_temas():
+    # Pejotização ─────────────────────────────────────────────────────────────
+    pagina_outro(
+        "/pejotizacao/",
+        "Pejotização: contratado como PJ, tratado como empregado | PGM Advogados",
+        "Contratado por CNPJ, mas com chefe, horário e exclusividade? Entenda quando a pejotização pode levar ao "
+        "reconhecimento do vínculo de emprego e o que está em discussão no STF.",
+        "Pejotização e vínculo de emprego",
+        "Quando a empresa contrata por CNPJ, mas cobra horário, dá ordens e exige exclusividade, a relação pode ser de "
+        "emprego. O que decide são os fatos, não o contrato.",
+        "<h2>O que a lei diz</h2>"
+        + lei("Art. 3º Considera-se empregado toda pessoa física que prestar serviços de natureza não eventual a "
+              "empregador, sob a dependência deste e mediante salário.", "CLT, art. 3º")
+        + "<p>Quando esses elementos estão presentes — trabalho pessoal, contínuo, subordinado e pago —, a forma do "
+        "contrato não afasta a relação de emprego. O art. 9º da CLT considera nulos os atos praticados para "
+        "desvirtuar, impedir ou fraudar a aplicação da lei trabalhista.</p>"
+        "<h2>Sinais comuns</h2>"
+        + ul(["horário definido e cobrado pela empresa;",
+              "um gestor que dá ordens e avalia o seu trabalho;",
+              "impossibilidade de mandar outra pessoa no seu lugar;",
+              "valor fixo todo mês, pago contra nota fiscal;",
+              "a mesma função de quem é registrado — ou a mesma que você tinha antes, como CLT."])
+        + "<h2>Gerentes e comerciais contratados como PJ</h2>"
+        "<p>A prática é comum em cargos de gestão e na área comercial. Quando o vínculo é reconhecido, entram em "
+        "discussão os direitos de qualquer empregado — e, conforme a rotina, também a jornada e as horas extras, pelas "
+        'regras do <a href="/cargo-de-confianca/">art. 62 da CLT</a>.</p>'
+        "<h2>O tema no STF</h2>"
+        "<p>O Supremo Tribunal Federal discute a validade desses contratos e qual Justiça deve julgá-los no Tema 1.389 "
+        "de repercussão geral. Até dezembro de 2026, o julgamento não havia terminado, e a discussão afeta o andamento "
+        "de parte dos processos sobre o assunto. Isso é considerado na análise de cada caso.</p>"
+        + fecho(),
+        [("Abri uma empresa ou um MEI a pedido do contratante. Isso impede o reconhecimento do vínculo?",
+          "Não necessariamente. O que se analisa é como o trabalho era feito no dia a dia, não o tipo de contrato ou de "
+          "empresa aberta."),
+         ("Ainda presto serviços como PJ. Posso buscar orientação?",
+          "Pode. A conversa serve para entender a situação e os riscos. A decisão sobre o que fazer, e quando, é "
+          "sempre sua.")],
+        [("/cargo-de-confianca/", "Cargo de confiança"), ("/trabalho-externo/", "Trabalho externo")],
+        [outro("/rescisao-indireta/"), outro("/plr-bonus-e-comissoes/"), ("/perfis/representante-e-promotor/",
+                                                                          "Promotor e representante em rota")],
+    )
+
+    # Equiparação salarial ─────────────────────────────────────────────────────
+    pagina_outro(
+        "/equiparacao-salarial/",
+        "Equiparação salarial: mesmo trabalho, salário diferente | PGM Advogados",
+        "Quem faz o mesmo trabalho, para a mesma empresa, no mesmo estabelecimento, pode ter direito ao mesmo salário. "
+        "Veja o que diz o art. 461 da CLT.",
+        "Equiparação salarial",
+        "Quem faz o mesmo trabalho, para a mesma empresa, no mesmo estabelecimento, pode ter direito ao mesmo salário. "
+        "A lei traz condições, e a rotina mostra se elas estão presentes.",
+        "<h2>O que a lei diz</h2>"
+        + lei("Art. 461. Sendo idêntica a função, a todo trabalho de igual valor, prestado ao mesmo empregador, no "
+              "mesmo estabelecimento empresarial, corresponderá igual salário, sem distinção de sexo, etnia, "
+              "nacionalidade ou idade.", "CLT, art. 461, caput")
+        + "<p>A lei considera, entre outros pontos, a produtividade, a qualidade do trabalho e o tempo na empresa e na "
+        "função. A comparação é feita com um colega específico, e o que importa são as tarefas reais, não o nome do "
+        "cargo. A Lei 14.611/2023 reforçou a igualdade salarial entre mulheres e homens na mesma função.</p>"
+        "<h2>Situações comuns</h2>"
+        + ul(["gerentes de lojas parecidas, na mesma cidade, com salários muito diferentes;",
+              "colega com o mesmo cargo e as mesmas tarefas ganhando mais;",
+              "diferença salarial entre mulheres e homens na mesma função;",
+              'promoção de fato sem o salário do cargo — veja <a href="/acumulo-e-desvio-de-funcao/">acúmulo e desvio '
+              "de função</a>."])
+        + "<h2>Em cargos de gestão</h2>"
+        "<p>A diferença costuma aparecer na gratificação de função. Ela também pesa na análise do "
+        '<a href="/cargo-de-confianca/">cargo de confiança</a>, que exige um padrão salarial pelo menos 40% acima do '
+        "cargo efetivo.</p>"
+        + fecho(),
+        [("Meu colega tem o mesmo cargo na carteira. Isso basta?",
+          "Não. O que se compara são as tarefas e a forma de trabalhar, não o nome do cargo. Os demais requisitos da lei "
+          "também precisam estar presentes."),
+         ("Posso pedir equiparação com alguém de outra cidade?",
+          "Em regra, a lei exige o mesmo estabelecimento. Cada situação precisa ser analisada.")],
+        [("/cargo-de-confianca/", "Cargo de confiança")],
+        [outro("/acumulo-e-desvio-de-funcao/"), outro("/plr-bonus-e-comissoes/"), outro("/rescisao-indireta/")],
+    )
+
+    # Acúmulo e desvio de função ────────────────────────────────────────────────
+    pagina_outro(
+        "/acumulo-e-desvio-de-funcao/",
+        "Acúmulo e desvio de função: quando cabe diferença salarial | PGM Advogados",
+        "Assumiu as tarefas de outro cargo sem receber a mais por isso? Entenda a diferença entre acúmulo e desvio de "
+        "função e quando a diferença salarial pode ser discutida.",
+        "Acúmulo e desvio de função",
+        "Assumiu as tarefas de outro cargo — ou de outra pessoa — sem receber a mais por isso? Em algumas situações, a "
+        "diferença salarial pode ser discutida.",
+        "<h2>Qual é a diferença</h2>"
+        "<p>No <strong>desvio de função</strong>, o empregado é contratado para um cargo, mas passa a exercer outro, em "
+        "geral mais bem pago. No <strong>acúmulo</strong>, ele continua no seu cargo e passa a fazer também as tarefas "
+        "de outro.</p>"
+        "<h2>O que a lei diz</h2>"
+        + lei("Art. 456. […] Parágrafo único. À falta de prova ou inexistindo cláusula expressa a tal respeito, "
+              "entender-se-á que o empregado se obrigou a todo e qualquer serviço compatível com a sua condição pessoal.",
+              "CLT, art. 456, parágrafo único")
+        + "<p>Por isso, nem todo acréscimo de tarefas gera diferença salarial. A discussão ganha força quando as novas "
+        "atribuições pertencem a outro cargo, com mais responsabilidade, ou quando há plano de cargos ou norma coletiva "
+        "sobre o assunto.</p>"
+        "<h2>Situações comuns</h2>"
+        + ul(["subgerente ou coordenador que responde pela loja ou pela área sem o salário de gerente;",
+              "o “interino” que nunca é efetivado;",
+              "vendedor que também faz cobrança, entrega ou gestão de equipe;",
+              "analista que assume a coordenação depois da saída de alguém."])
+        + "<h2>Relação com o cargo de confiança</h2>"
+        "<p>Quando a empresa dá o título de gerente sem o salário correspondente, a gratificação pode não atingir o "
+        'padrão exigido para o <a href="/cargo-de-confianca/">cargo de confiança</a> — e a jornada volta a ser '
+        "discutida.</p>"
+        + fecho(),
+        [("Assumi a vaga de um colega que saiu. Tenho direito a mais?",
+          "Depende das tarefas, do tempo e das regras da empresa. Pela Súmula 159 do TST, a substituição que não é "
+          "meramente eventual dá direito ao salário do substituído enquanto durar."),
+         ("A empresa diz que as novas tarefas fazem parte do meu cargo.",
+          "É o argumento mais comum. O que se analisa é se as tarefas são compatíveis com o cargo contratado ou se "
+          "pertencem, de fato, a outra função.")],
+        [("/cargo-de-confianca/", "Cargo de confiança"),
+         ("/perfis/coordenador-e-supervisor/", "Coordenador e supervisor")],
+        [outro("/equiparacao-salarial/"), outro("/plr-bonus-e-comissoes/"), outro("/rescisao-indireta/")],
+    )
+
+    # Assédio moral ───────────────────────────────────────────────────────────
+    pagina_outro(
+        "/assedio-moral/",
+        "Assédio moral e metas abusivas no trabalho | PGM Advogados",
+        "Cobrar resultado faz parte do trabalho; humilhar, ameaçar e expor, não. Entenda quando a cobrança de metas "
+        "passa do limite e pode gerar indenização.",
+        "Assédio moral e metas abusivas",
+        "Cobrar resultado faz parte do trabalho. Humilhar, ameaçar e expor não faz. Quando a cobrança passa do limite, "
+        "pode haver direito a indenização.",
+        "<h2>O que costuma caracterizar</h2>"
+        "<p>O assédio moral é uma conduta abusiva e repetida, que expõe o empregado a situações humilhantes ou "
+        "constrangedoras. Um episódio isolado pode ter outro tratamento; o que pesa, em geral, é a repetição e o "
+        "contexto.</p>"
+        + ul(["cobrança de metas com gritos, xingamentos ou ameaças de demissão;",
+              "rankings expostos com ofensas ou “castigos” para quem não bate a meta;",
+              "cobranças humilhantes em grupos de WhatsApp;",
+              "isolamento, retirada de funções ou metas impossíveis de propósito."])
+        + "<h2>O que a lei diz</h2>"
+        "<p>A Constituição protege a honra e a imagem (art. 5º, X), e a CLT trata do dano extrapatrimonial nos "
+        "arts. 223-A e seguintes. A Lei 14.457/2022 passou a exigir das empresas com CIPA medidas de prevenção e "
+        "combate ao assédio sexual e a outras formas de violência no trabalho.</p>"
+        "<h2>Gestores dos dois lados</h2>"
+        "<p>Gerentes e coordenadores costumam receber a pressão de cima e ser cobrados a repassá-la à equipe. A pressão "
+        "excessiva sobre quem ocupa cargo de gestão também pode ser analisada — muitas vezes junto com jornadas longas "
+        'e sem controle e com o <a href="/burnout-e-doenca-ocupacional/">adoecimento</a> que elas provocam.</p>'
+        + fecho(),
+        [("Cobrança de meta é assédio?",
+          "Não por si só. A meta faz parte do trabalho; o problema está na forma da cobrança e no seu efeito: "
+          "humilhação, ameaça, exposição."),
+         ("Ainda trabalho na empresa. O que posso fazer?",
+          "Vale conversar com um advogado para entender a situação e as alternativas, inclusive os canais internos da "
+          "empresa. A decisão sobre os próximos passos é sempre sua.")],
+        [("/cargo-de-confianca/", "Cargo de confiança"), ("/perfis/gerente-de-loja/", "Gerente de loja ou filial")],
+        [outro("/burnout-e-doenca-ocupacional/"), outro("/rescisao-indireta/"), outro("/plr-bonus-e-comissoes/")],
+    )
+
+    # Burnout e doença ocupacional ───────────────────────────────────────────────
+    pagina_outro(
+        "/burnout-e-doenca-ocupacional/",
+        "Burnout e doença ocupacional: direitos do trabalhador | PGM Advogados",
+        "Jornadas longas, metas e disponibilidade constante podem adoecer. Entenda quando a doença tem relação com o "
+        "trabalho e quais proteções a lei prevê.",
+        "Burnout e doença ocupacional",
+        "Jornadas longas, metas e disponibilidade constante podem adoecer. Quando a doença tem relação com o trabalho, "
+        "a lei prevê proteções específicas.",
+        '<p class="nota">Antes de qualquer coisa, cuide da saúde e procure atendimento médico.</p>'
+        "<h2>Quando a doença tem relação com o trabalho</h2>"
+        "<p>A Lei 8.213/1991 equipara a acidente de trabalho a doença adquirida ou desencadeada pelas condições em que "
+        "o trabalho é realizado (art. 20). Conforme o caso, isso pode ter reflexos como a estabilidade provisória "
+        "depois do afastamento e a indenização por danos.</p>"
+        "<h2>Burnout</h2>"
+        "<p>A Organização Mundial da Saúde passou a tratar o burnout como fenômeno ligado ao trabalho na CID-11, em "
+        "vigor desde 2022. No Brasil, a síndrome consta da lista de doenças relacionadas ao trabalho do Ministério da "
+        "Saúde.</p>"
+        "<h2>Situações comuns</h2>"
+        + ul(["jornadas longas, sem controle e sem pausa;",
+              "metas inalcançáveis e cobrança constante;",
+              "acionamento à noite, nos fins de semana e nas férias;",
+              'ambiente de <a href="/assedio-moral/">assédio moral</a>.'])
+        + "<h2>Relação com o art. 62</h2>"
+        "<p>Quem é enquadrado como cargo de confiança ou trabalho externo costuma ter as jornadas mais longas — "
+        "justamente porque o horário não é controlado. A jornada real pode pesar tanto na discussão das horas extras "
+        "quanto na da doença.</p>"
+        + fecho(),
+        [("Estou afastado pelo INSS. Posso procurar um advogado trabalhista?",
+          "Pode. A conversa ajuda a entender a relação entre a doença e o trabalho e quais caminhos existem."),
+         ("Preciso de laudo médico para conversar com o escritório?",
+          "Não. Na conversa, o advogado explica o que é relevante no seu caso.")],
+        [("/cargo-de-confianca/", "Cargo de confiança"), ("/teletrabalho/", "Home office e teletrabalho")],
+        [outro("/assedio-moral/"), outro("/sobreaviso/"), outro("/rescisao-indireta/")],
+    )
+
+    # Rescisão indireta ─────────────────────────────────────────────────────────
+    pagina_outro(
+        "/rescisao-indireta/",
+        "Rescisão indireta: a justa causa do empregador | PGM Advogados",
+        "Quando a empresa comete falta grave, o empregado pode pedir o fim do contrato por culpa dela. Veja o que diz "
+        "o art. 483 da CLT e por que conversar com um advogado antes de pedir demissão.",
+        "Rescisão indireta",
+        "Quando a empresa comete uma falta grave, o empregado pode pedir o fim do contrato por culpa dela — a chamada "
+        "“justa causa do empregador”.",
+        "<h2>O que a lei diz</h2>"
+        + lei("Art. 483. O empregado poderá considerar rescindido o contrato e pleitear a devida indenização quando: "
+              "[…] b) for tratado pelo empregador ou por seus superiores hierárquicos com rigor excessivo; […] "
+              "d) não cumprir o empregador as obrigações do contrato; […]", "CLT, art. 483")
+        + "<p>Reconhecida a rescisão indireta, o empregado recebe as verbas como se tivesse sido dispensado sem justa "
+        "causa.</p>"
+        "<h2>Situações que costumam ser discutidas</h2>"
+        + ul(["salário ou FGTS atrasados ou não depositados;",
+              "verbas do contrato que deixam de ser pagas, como horas extras habituais;",
+              'rigor excessivo e <a href="/assedio-moral/">assédio moral</a>;',
+              "exigência de tarefas alheias ao contrato ou acima das forças do empregado."])
+        + "<h2>Antes de pedir demissão</h2>"
+        "<p>Pedir demissão e pedir a rescisão indireta têm efeitos muito diferentes. Por isso, vale conversar com um "
+        "advogado antes de tomar qualquer decisão sobre a saída. Para quem está em cargo de gestão, a falta de "
+        "pagamento de horas extras e a pressão excessiva costumam aparecer juntas.</p>"
+        + fecho(),
+        [("Qual a diferença para o pedido de demissão?",
+          "No pedido de demissão, o empregado deixa de receber verbas como a multa do FGTS e o seguro-desemprego. Na "
+          "rescisão indireta, a saída é por culpa da empresa, e essas verbas são devidas."),
+         ("Preciso continuar trabalhando enquanto o processo corre?",
+          "Depende da situação. Em alguns casos, a lei permite que o empregado continue trabalhando até a decisão. O "
+          "advogado avalia o que é mais seguro no seu caso.")],
+        [("/cargo-de-confianca/", "Cargo de confiança")],
+        [outro("/assedio-moral/"), outro("/pejotizacao/"), outro("/burnout-e-doenca-ocupacional/")],
+    )
+
+    # PLR, bônus e comissões ──────────────────────────────────────────────────
+    pagina_outro(
+        "/plr-bonus-e-comissoes/",
+        "PLR, bônus e comissões não pagos | PGM Advogados",
+        "PLR não paga na saída, metas alteradas, comissões estornadas e valores por fora: entenda quando a "
+        "remuneração variável pode ser discutida.",
+        "PLR, bônus e comissões",
+        "Para gerentes e vendedores, boa parte da remuneração depende de metas. Quando as regras mudam no meio do "
+        "caminho ou o pagamento não acontece, a diferença pode ser discutida.",
+        "<h2>Situações comuns</h2>"
+        + ul(["PLR não paga a quem saiu antes da data de distribuição;",
+              "metas alteradas durante o período de apuração;",
+              "comissões estornadas ou calculadas de forma diferente da combinada;",
+              "bônus prometido e não pago;",
+              "valores pagos “por fora”, sem aparecer no contracheque."])
+        + "<h2>O que costuma pesar</h2>"
+        "<p>Cada parcela tem regras próprias. As comissões integram o salário (art. 457, § 1º, da CLT) e refletem em "
+        "outras verbas. Na PLR, quem sai antes da data de pagamento pode ter direito ao valor proporcional (Súmula 451 "
+        "do TST), mas o acordo ou a convenção coletiva precisa ser analisado. Prêmios e bônus dependem de como foram "
+        "prometidos e pagos.</p>"
+        "<h2>Relação com as horas extras</h2>"
+        '<p>Quando o enquadramento no <a href="/cargo-de-confianca/">art. 62</a> é afastado, a remuneração variável '
+        "também entra no cálculo das horas extras, conforme as regras de cada parcela.</p>"
+        + fecho(),
+        [("Fui desligado antes do pagamento da PLR. Perdi o direito?",
+          "Não necessariamente. Em regra, a jurisprudência admite o pagamento proporcional aos meses trabalhados, mas as "
+          "regras do acordo ou da convenção precisam ser analisadas."),
+         ("Recebia parte do salário por fora. Isso pode ser discutido?",
+          "Pode. Valores pagos com habitualidade e sem registro podem integrar o salário, com reflexos em outras "
+          "verbas.")],
+        [("/perfis/vendedor-externo/", "Vendedor e gerente comercial"), ("/perfis/bancario/", "Bancários")],
+        [outro("/equiparacao-salarial/"), outro("/acumulo-e-desvio-de-funcao/"), outro("/rescisao-indireta/")],
+    )
+
+    # Sobreaviso ───────────────────────────────────────────────────────────────
+    pagina_outro(
+        "/sobreaviso/",
+        "Sobreaviso e plantão: celular ligado no descanso | PGM Advogados",
+        "Ficar à disposição da empresa no descanso, com o celular ligado e a obrigação de atender, pode ser "
+        "remunerado. Veja o que diz a Súmula 428 do TST.",
+        "Sobreaviso e plantão",
+        "Ficar à disposição da empresa no descanso, com o celular ligado e a obrigação de atender, pode ser "
+        "remunerado. O que importa é o controle sobre o seu tempo.",
+        "<h2>O que diz a jurisprudência</h2>"
+        + lei("I – O uso de instrumentos telemáticos ou informatizados fornecidos pela empresa ao empregado, por si só, "
+              "não caracteriza o regime de sobreaviso.<br>II – Considera-se em sobreaviso o empregado que, à distância e "
+              "submetido a controle patronal por instrumentos telemáticos ou informatizados, permanecer em regime de "
+              "plantão ou equivalente, aguardando a qualquer momento o chamado para o serviço durante o período de "
+              "descanso.", "Súmula 428 do TST")
+        + "<p>As horas de sobreaviso são pagas à razão de um terço do salário-hora normal, por aplicação do art. 244, "
+        "§ 2º, da CLT. Se o empregado é chamado e trabalha, aquele tempo passa a ser jornada.</p>"
+        "<h2>Situações comuns</h2>"
+        + ul(["escalas de plantão com celular da empresa;",
+              "gestores que precisam responder a qualquer hora;",
+              "técnicos e supervisores acionados à noite e nos fins de semana;",
+              "home office com exigência de resposta fora do expediente."])
+        + "<h2>Relação com o art. 62</h2>"
+        "<p>Muitos cargos de gestão vêm com a expectativa de estar sempre disponível. Mesmo quando a discussão principal "
+        "é o enquadramento no art. 62, a disponibilidade fora do horário é um dos pontos analisados.</p>"
+        + fecho(),
+        [("Recebo mensagens do chefe à noite. Isso já é sobreaviso?",
+          "Receber mensagens, sozinho, não basta. O que se analisa é se havia escala ou obrigação de ficar disponível e "
+          "atender, sob controle da empresa."),
+         ("Fui chamado durante o plantão. Como fica esse tempo?",
+          "O tempo em que você efetivamente trabalhou conta como jornada e pode gerar horas extras.")],
+        [("/teletrabalho/", "Home office e teletrabalho"), ("/cargo-de-confianca/", "Cargo de confiança")],
+        [outro("/burnout-e-doenca-ocupacional/"), outro("/assedio-moral/"), outro("/plr-bonus-e-comissoes/")],
     )
 
 
@@ -534,16 +878,15 @@ def perfis_hub():
                               corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.8")
 
 
-def pagina_perfil(slug, situacao, tema, titulo_tag, descricao, h1, lead, rotina, falha, observar, extra=""):
+def pagina_perfil(slug, situacao, tema, titulo_tag, descricao, h1, lead, rotina, falha, veja_tambem):
     perfil = next(p for p in PERFIS if p["slug"] == slug)
     caminho = "/perfis/" + slug + "/"
     crumbs = [INICIO, ("Para quem é", "/perfis/"), (perfil["nome"], caminho)]
-    ul = lambda itens: "<ul>" + "".join("<li>" + i + "</li>" for i in itens) + "</ul>"
     prosa = (
         "<h2>Como costuma ser a rotina</h2>" + ul(rotina)
-        + "<h2>Por que o enquadramento costuma falhar</h2>" + "".join("<p>" + p + "</p>" for p in falha)
-        + extra
-        + "<h2>O que observar no seu caso</h2>" + ul(observar)
+        + "<h2>Por que o enquadramento costuma falhar</h2><p>" + falha + "</p>"
+        + fecho("Cada rotina tem detalhes próprios: quem decidia, como o horário era cobrado, o que mostram os "
+                "contracheques. É isso que o advogado analisa com você na primeira conversa.")
         + '<p>Para entender a regra por trás, veja a página sobre <a href="' + tema[0] + '">' + tema[1].lower() + "</a>.</p>"
     )
     outros = [("/perfis/" + p["slug"] + "/", p["nome"]) for p in PERFIS if p["slug"] != slug][:4]
@@ -551,7 +894,7 @@ def pagina_perfil(slug, situacao, tema, titulo_tag, descricao, h1, lead, rotina,
         page_hero(crumbs, perfil["tag"], h1, lead, situacao=situacao)
         + '<div class="page-body"><article class="prose">' + prosa + "</article>"
         '<aside class="aside">' + aside_cta(situacao) + aside_links("O tema na lei", [tema])
-        + aside_links("Outras situações", outros) + "</aside></div>"
+        + aside_links("Outras situações", outros) + aside_links("Veja também", veja_tambem) + "</aside></div>"
         + cta_band()
     )
     salvar(caminho, pagina(caminho, titulo_tag, descricao, corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.8")
@@ -576,16 +919,10 @@ def perfis():
         ["abre e fecha a loja, com horário definido pela empresa;",
          "a escala da equipe segue regras da regional;",
          "metas diárias e semanais chegam prontas;",
-         "visitas de supervisores e auditorias;",
          "grupos de WhatsApp com cobrança de resultado e de presença."],
-        ["Decisões de contratação, preço, estoque e escala costumam vir de cima. O gerente executa e responde a um "
-         "regional, que é quem decide de fato.",
-         "Além disso, a jornada do gerente acompanha a da loja: ele chega antes de abrir e sai depois de fechar. Esse "
-         "horário é conhecido pela empresa."],
-        ["quem decidia contratações, demissões e advertências;",
-         "se havia horário de chegada e saída cobrado;",
-         "o valor da gratificação de função em relação ao salário;",
-         "trabalho em domingos, feriados, inventários e balanços."],
+        "Decisões de contratação, preço, estoque e escala costumam vir de cima: o gerente executa e responde a um "
+        "regional. E a jornada do gerente acompanha a da loja, que a empresa conhece.",
+        [outro("/assedio-moral/"), outro("/acumulo-e-desvio-de-funcao/")],
     )
 
     pagina_perfil(
@@ -600,13 +937,9 @@ def perfis():
          "reporta a um gerente, que aprova o que importa;",
          "participa de reuniões em horário fixo;",
          "cobre faltas e fica disponível no celular."],
-        ["O art. 62, II exige poder de gestão: decidir e representar a empresa. Quem precisa de aprovação para admitir, "
-         "demitir, punir ou gastar não tem esse poder, mesmo liderando pessoas.",
-         "Também é comum a gratificação ficar abaixo de 40% do salário efetivo, o que por si só afasta a exceção."],
-        ["a sua alçada de aprovação, por escrito;",
-         "quem assinava advertências e desligamentos;",
-         "o horário das reuniões e dos relatórios;",
-         "o valor da gratificação no contracheque."],
+        "O art. 62, II exige poder de gestão: decidir e representar a empresa. Quem precisa de aprovação para admitir, "
+        "demitir ou punir não tem esse poder, mesmo liderando pessoas.",
+        [outro("/acumulo-e-desvio-de-funcao/"), outro("/equiparacao-salarial/")],
     )
 
     pagina_perfil(
@@ -618,18 +951,12 @@ def perfis():
         "Vendedores e gerentes comerciais de campo costumam ser enquadrados como trabalho externo. Quando há rota, "
         "metas diárias e sistema de pedidos, a jornada pode ser acompanhada.",
         ["carteira de clientes com visitas planejadas;",
-         "pedidos lançados em tablet ou sistema, com horário;",
+         "pedidos lançados em tablet ou sistema;",
          "reunião de equipe no início da semana ou do dia;",
-         "relatório de visitas no fim do dia;",
-         "carro da empresa, às vezes com rastreador."],
-        ["O art. 62, I só vale quando o horário é impossível de acompanhar. Um sistema que registra cada pedido, um "
-         "supervisor que cobra posição e metas com prazo diário mostram que a empresa sabia da jornada.",
-         "No caso do gerente comercial, a discussão pode envolver também o cargo de confiança, se a empresa alegar poder "
-         "de gestão."],
-        ["se havia aplicativo com check-in ou GPS;",
-         "o horário dos primeiros e últimos pedidos do dia;",
-         "reuniões e ligações obrigatórias;",
-         "uso de carro ou celular da empresa."],
+         "relatório de visitas no fim do dia."],
+        "O art. 62, I só vale quando o horário é impossível de acompanhar. Sistema que registra cada pedido, supervisor "
+        "que cobra posição e metas com prazo diário mostram que a empresa sabia da jornada.",
+        [outro("/plr-bonus-e-comissoes/"), outro("/pejotizacao/")],
     )
 
     pagina_perfil(
@@ -641,23 +968,19 @@ def perfis():
         "Promotores, repositores e representantes com vínculo de emprego cumprem roteiros definidos pela empresa. O "
         "roteiro, por si só, já indica que o horário podia ser acompanhado.",
         ["lojas e clientes do dia definidos pela empresa;",
-         "fotos de gôndola ou de vitrine enviadas com horário;",
+         "fotos de gôndola ou de vitrine enviadas pelo aplicativo;",
          "check-in e check-out no aplicativo;",
          "supervisor regional que acompanha o roteiro."],
-        ["Com roteiro e aplicativo, a empresa sabe onde o empregado está e a que horas. Isso é incompatível com a ideia "
-         "de horário impossível de fixar, que é o que o art. 62, I exige.",
-         "Se você foi contratado como autônomo ou PJ, mas cumpria roteiro e respondia a um supervisor, a discussão "
-         "começa pelo reconhecimento do vínculo de emprego."],
-        ["o aplicativo usado e o que ele registrava;",
-         "o roteiro semanal e o tempo de deslocamento entre os pontos;",
-         "trabalho aos sábados, domingos e feriados;",
-         "a forma de contratação (CLT, autônomo ou PJ)."],
+        "Com roteiro e aplicativo, a empresa sabe onde o empregado está e a que horas. Quem foi contratado como "
+        "autônomo ou PJ, mas cumpria roteiro e respondia a um supervisor, pode discutir também o "
+        '<a href="/pejotizacao/">vínculo de emprego</a>.',
+        [outro("/pejotizacao/"), outro("/plr-bonus-e-comissoes/")],
     )
 
     pagina_perfil(
         "home-office", "teletrabalho", T_TELE,
         "Trabalho em home office: tenho direito a hora extra? | PGM Advogados",
-        "Analistas, especialistas e gestores em home office muitas vezes trabalham mais do que no escritório. Veja "
+        "Analistas, coordenadores e gestores em home office muitas vezes trabalham mais do que no escritório. Veja "
         "quando o teletrabalho por jornada tem hora extra.",
         "Profissional em home office",
         "Analistas e gestores em home office muitas vezes trabalham mais horas do que trabalhavam no escritório. Se o "
@@ -666,30 +989,12 @@ def perfis():
          "status on-line cobrado pelo gestor;",
          "mensagens à noite e nos fins de semana;",
          "prazos de resposta curtos, mesmo fora do horário."],
-        ["Desde a Lei 14.442/2022, só o teletrabalho por produção ou tarefa fica fora do controle de jornada. Quem tem "
-         "horário a cumprir, mesmo em casa, está no regime comum.",
-         "E, no home office, o controle costuma ser mais preciso do que no escritório: cada acesso e cada mensagem tem "
-         "data e hora."],
-        ["o tipo de teletrabalho previsto no contrato ou no aditivo;",
-         "o horário das reuniões fixas;",
-         "mensagens e e-mails fora do horário, com a cobrança de resposta;",
-         "ferramentas que registram atividade ou presença."],
+        "Desde a Lei 14.442/2022, só o teletrabalho por produção ou tarefa fica fora do controle de jornada. Quem tem "
+        "horário a cumprir, mesmo em casa, está no regime comum — e, no home office, cada acesso e cada mensagem tem "
+        "data e hora.",
+        [outro("/sobreaviso/"), outro("/burnout-e-doenca-ocupacional/")],
     )
 
-    extra_bancario = (
-        "<h2>As três situações do bancário</h2>"
-        '<div class="tabela-wrap"><table class="tabela">'
-        "<thead><tr><th>Situação</th><th>Regra</th><th>O que se discute</th></tr></thead><tbody>"
-        "<tr><td>Bancário em geral</td><td>Art. 224, caput: jornada de 6 horas</td><td>Horas além da 6ª</td></tr>"
-        "<tr><td>Cargo de confiança bancário (gerente de contas, coordenador, supervisor)</td>"
-        "<td>Art. 224, § 2º: 8 horas, com gratificação de pelo menos 1/3</td>"
-        "<td>Se não há fidúcia especial, a 7ª e a 8ª horas são extras</td></tr>"
-        "<tr><td>Gerente-geral de agência</td><td>Súmula 287 do TST: presume-se o art. 62, II</td>"
-        "<td>A presunção pode ser afastada se não havia poder real de gestão na agência</td></tr>"
-        "</tbody></table></div>"
-        "<p>Pela Súmula 102 do TST, a função de confiança do art. 224, § 2º depende da prova das atribuições reais, "
-        "não do nome do cargo.</p>"
-    )
     pagina_perfil(
         "bancario", "bancario", T_CARGO,
         "Gerente de banco tem direito a hora extra? Art. 62 e art. 224 da CLT | PGM Advogados",
@@ -701,16 +1006,12 @@ def perfis():
         ["metas individuais e da agência, com ranking;",
          "alçadas de crédito definidas pela regional ou pela superintendência;",
          "abertura e fechamento da agência e reuniões diárias;",
-         "sistemas com login que registram o início e o fim do expediente."],
-        ["Muitos cargos com \"gerente\" no nome não têm poder de decisão: aprovam dentro de limites rígidos e "
-         "respondem a comitês. Sem fidúcia especial, a jornada é de seis horas e a 7ª e a 8ª são extras.",
-         "No caso do gerente-geral, a Súmula 287 cria uma presunção de cargo de gestão. Ela pode ser afastada quando a "
-         "regional decide tudo e o gerente-geral apenas executa."],
-        ["as suas alçadas de crédito e quem as definia;",
-         "quem assinava contratações e desligamentos na agência;",
-         "o horário de login e logout nos sistemas;",
-         "o valor da gratificação de função no contracheque."],
-        extra=extra_bancario,
+         "sistemas com login que registram o expediente."],
+        "O bancário tem jornada de seis horas (art. 224 da CLT). Cargos de confiança bancários podem ter oito, mas só "
+        "com fidúcia especial e gratificação de pelo menos um terço; sem isso, a 7ª e a 8ª horas são extras. O "
+        "gerente-geral de agência é tratado pelo art. 62, II. Em todos os casos, o que vale são as atribuições reais, "
+        "não o nome do cargo.",
+        [outro("/plr-bonus-e-comissoes/"), outro("/assedio-moral/")],
     )
 
 
@@ -725,32 +1026,19 @@ def como_funciona():
                   "Do primeiro contato ao fim do processo, você sabe em que etapa está e o que vem depois.", situacao="")
         + '<section class="section"><ol class="steps cinco">'
         "<li><h3>Primeiro contato</h3><p>Pelo WhatsApp ou pelo formulário. Um advogado retorna para marcar a conversa.</p></li>"
-        "<li><h3>Conversa sobre a rotina</h3><p>Presencial em Alphaville ou por videochamada: horários, cobranças, alçadas e salário.</p></li>"
+        "<li><h3>Conversa sobre a rotina</h3><p>Presencial em São Paulo ou por videochamada: você conta como era o seu dia de trabalho.</p></li>"
         "<li><h3>Análise</h3><p>O advogado diz com clareza se há base para uma ação e quais são os riscos.</p></li>"
         "<li><h3>Contratação por escrito</h3><p>As condições são explicadas e assinadas antes de qualquer providência.</p></li>"
-        "<li><h3>Ação e acompanhamento</h3><p>Petição, audiência, recursos e execução, com notícias a cada fase.</p></li>"
+        "<li><h3>Ação e acompanhamento</h3><p>Você é informado a cada fase do processo.</p></li>"
         "</ol></section>"
         '<div class="page-body"><article class="prose">'
-        "<h2>Documentos que ajudam</h2>"
-        "<p>Não é preciso ter tudo para a primeira conversa. Traga o que tiver:</p>"
-        "<ul>"
-        "<li>carteira de trabalho, inclusive a digital;</li>"
-        "<li>contracheques, principalmente os que mostram a gratificação de função;</li>"
-        "<li>contrato, aditivos e a comunicação de promoção;</li>"
-        "<li>termo de rescisão, se você já saiu da empresa;</li>"
-        "<li>descrição do cargo ou organograma, se tiver acesso;</li>"
-        "<li>mensagens, e-mails e prints que mostrem horário;</li>"
-        "<li>nomes de colegas que conhecem a sua rotina.</li>"
-        "</ul>"
-        "<h2>Prazos</h2>"
-        "<p>A ação trabalhista pode ser proposta até dois anos depois do fim do contrato e alcança os últimos cinco anos "
-        "trabalhados. Quem ainda está na empresa também pode buscar orientação e decidir com calma.</p>"
-        "<h2>Audiências</h2>"
-        "<p>Em regra, o processo tem ao menos uma audiência de instrução, hoje muitas vezes por videoconferência. O "
-        "escritório prepara você antes de cada uma.</p>"
-        "<h2>Quanto tempo leva</h2>"
-        "<p>Depende da vara, da prova e dos recursos. Não há como prometer prazo; há como explicar cada etapa e manter "
-        "você informado sobre a fase em que o processo está.</p>"
+        "<h2>O que levar para a primeira conversa</h2>"
+        "<p>Não é preciso ter nada organizado. Traga o que tiver à mão: na conversa, o advogado diz quais documentos "
+        "fazem diferença no seu caso e qual prazo se aplica a você.</p>"
+        "<h2>Transparência do começo ao fim</h2>"
+        "<p>As condições de contratação são apresentadas por escrito antes de qualquer providência. Durante o processo, "
+        "você sabe em que fase ele está e o que vem depois. Não há como prometer prazo ou resultado; há como explicar "
+        "cada etapa com clareza.</p>"
         "</article>"
         '<aside class="aside">' + aside_cta("", "Pronto para começar?",
                                            "Envie uma mensagem com o seu cargo e a sua situação. O escritório retorna para marcar a conversa.")
@@ -760,7 +1048,7 @@ def como_funciona():
     )
     salvar("/como-funciona/", pagina("/como-funciona/", "Como funciona o atendimento | PGM Advogados",
                                      "Primeiro contato, conversa sobre a rotina, análise, contratação por escrito e "
-                                     "acompanhamento do processo. Veja também os documentos que ajudam e os prazos.",
+                                     "acompanhamento do processo. Atendimento presencial em São Paulo ou por videochamada.",
                                      corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.7")
 
 
@@ -770,75 +1058,57 @@ def escritorio():
         "@context": "https://schema.org", "@type": "Person", "name": nome, "jobTitle": titulo,
         "identifier": oab, "worksFor": {"@id": DOMINIO + "/#escritorio"},
     } for nome, oab, titulo, _, _ in EQUIPE]
+    secao_equipe = ""
+    if EQUIPE:
+        secao_equipe = (
+            '<section class="section section-alt"><div><p class="eyebrow">Equipe</p><h2>Quem conduz o seu caso</h2>'
+            + equipe_cards() + "</div></section>"
+        )
     corpo = (
         page_hero(crumbs, "O escritório", "Pessoa, Gomes e Moura Advogados",
                   "Advocacia trabalhista pelo trabalhador, com foco nas exceções do art. 62 da CLT.", situacao="")
         + '<section class="section"><div class="sobre-grid"><div class="sobre-text">'
-        "<p>O PGM Advogados nasceu da união de profissionais dedicados à advocacia trabalhista de rigor técnico. "
-        "Combinamos análise minuciosa da prova e uma estratégia processual construída caso a caso — porque nenhuma "
-        "jornada de trabalho é igual à outra.</p>"
+        "<p>São " + ANOS + " de experiência na área trabalhista. O trabalho combina análise minuciosa da prova e uma "
+        "estratégia processual construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
         "<p>O escritório atua só pelo trabalhador. A maior parte dos casos envolve profissionais que a empresa "
-        "enquadrou no art. 62 da CLT: cargos de confiança, trabalho externo e teletrabalho.</p>"
+        "enquadrou no art. 62 da CLT — cargos de confiança, trabalho externo e teletrabalho — e temas que costumam vir "
+        'junto, como <a href="/pejotizacao/">pejotização</a>, <a href="/assedio-moral/">metas abusivas</a> e '
+        '<a href="/plr-bonus-e-comissoes/">remuneração variável</a>.</p>'
         "<p>Atuamos com transparência e proximidade. Cada cliente acompanha, com clareza e linguagem acessível, todas "
         "as etapas do seu processo — da primeira análise à decisão final.</p>"
         "</div>"
         '<ul class="valores">'
+        "<li><h3>" + ANOS + " na área trabalhista</h3><p>Experiência dedicada ao Direito do Trabalho.</p></li>"
         "<li><h3>Rigor técnico</h3><p>Teses fundamentadas na lei e na jurisprudência atual.</p></li>"
         "<li><h3>Estratégia</h3><p>Cada caso estudado como único, sem soluções de prateleira.</p></li>"
         "<li><h3>Proximidade</h3><p>Comunicação direta, honesta e sem juridiquês.</p></li>"
         "</ul></div></section>"
-        '<section class="section section-alt"><div><p class="eyebrow">Equipe</p><h2>Quem conduz o seu caso</h2>'
-        + equipe_cards()
-        + "</div></section>"
-        '<section class="section"><p class="eyebrow">Onde estamos</p><h2>Alphaville, Barueri/SP</h2>'
-        '<p class="section-lead">' + ENDERECO_1 + " · " + ENDERECO_2 + ". Atendimento presencial com hora marcada e "
-        "por videochamada para quem está em outras cidades.</p>"
+        + secao_equipe
+        + '<section class="section section-alt"><div><p class="eyebrow">Onde estamos</p>'
+        "<h2>Atendimento em São Paulo e a distância</h2>"
+        '<p class="section-lead">Atendimento presencial em São Paulo, com hora marcada, e por videochamada para quem '
+        "está em outras cidades. Endereço: " + ENDERECO_1 + " · " + ENDERECO_2 + ".</p>"
         '<a class="section-link" href="https://www.google.com/maps/search/?api=1&query=Alameda+Andr%C3%B4meda+885+Alphaville+Barueri" '
-        'target="_blank" rel="noopener">Abrir no mapa →</a></section>'
+        'target="_blank" rel="noopener">Abrir no mapa →</a></div></section>'
         + cta_band()
     )
-    salvar("/escritorio/", pagina("/escritorio/", "O escritório e a equipe | PGM Advogados",
-                                  "Pessoa, Gomes e Moura Advogados: advocacia trabalhista pelo trabalhador, com foco no "
-                                  "art. 62 da CLT. Conheça a equipe e o endereço em Alphaville.",
+    salvar("/escritorio/", pagina("/escritorio/", "O escritório | PGM Advogados",
+                                  "Pessoa, Gomes e Moura Advogados: " + ANOS + " de experiência na área trabalhista, "
+                                  "pelo trabalhador, com foco no art. 62 da CLT. Atendimento em São Paulo e por "
+                                  "videochamada.",
                                   corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)] + pessoas), "0.7")
 
 
 FAQ_COMPLETO = [
-    ("Sobre o seu cargo", [
-        FAQ_HOME[0], FAQ_HOME[1],
-        ("Tenho subordinados. Isso basta para ser cargo de confiança?",
-         "Coordenar uma equipe não é o mesmo que ter poder de gestão. O que pesa é a autonomia para decidir e "
-         "representar a empresa."),
-        FAQ_HOME[2], FAQ_HOME[3],
-        ("Mensagens e ligações fora do horário contam?",
-         "Podem contar. O que pesa é a exigência de resposta, a frequência e o controle sobre o seu tempo. Receber "
-         "uma mensagem, sozinho, não basta."),
-        ("Sou gerente de banco. Minha jornada é de 6 ou de 8 horas?",
-         "O bancário tem jornada de 6 horas. Cargos de confiança bancários podem ter 8, mas só com fidúcia real e "
-         "gratificação de pelo menos um terço. O gerente-geral de agência tem regra própria, pela Súmula 287 do TST."),
-        ("Fui contratado como PJ, mas trabalhava como gerente. Posso discutir isso?",
-         "Pode. O que define a relação de emprego são os fatos — pessoalidade, habitualidade, subordinação e "
-         "salário —, não a forma do contrato. Nesse caso, a discussão começa pelo vínculo."),
-    ]),
-    ("Sobre o processo", [
-        FAQ_HOME[4],
+    ("Sobre o seu cargo", [FAQ_CARGO, FAQ_GRATIFICACAO, FAQ_RUA, FAQ_HOME_OFFICE, FAQ_PJ]),
+    ("Sobre o atendimento", [
+        FAQ_PRAZO,
         ("Ainda trabalho na empresa. Posso procurar o escritório?",
          "Pode. A conversa serve para entender a situação e os riscos. A decisão sobre quando e se entrar com uma ação "
          "é sempre sua."),
-        ("Que provas ajudam?",
-         "Mensagens e e-mails com horário, registros de sistemas, roteiros, relatórios, contracheques e colegas que "
-         "conheçam a rotina. Guarde o que já está com você e não copie documentos sigilosos da empresa."),
-        ("Vou precisar comparecer a audiências?",
-         "Em regra, sim, ao menos na audiência de instrução, hoje muitas vezes por videoconferência. O escritório "
-         "prepara você antes."),
-        ("Quanto tempo demora um processo trabalhista?",
-         "Depende da vara, da prova e dos recursos. Não há como prometer prazo, mas há como explicar cada etapa e "
-         "manter você informado."),
-    ]),
-    ("Sobre o atendimento", [
-        FAQ_HOME[5],
+        FAQ_CONVERSA,
         ("Preciso ir ao escritório?",
-         "Não necessariamente. O atendimento pode ser presencial em Alphaville, com hora marcada, ou por videochamada."),
+         "Não necessariamente. O atendimento pode ser presencial em São Paulo, com hora marcada, ou por videochamada."),
         ("O escritório pede pagamento por WhatsApp para liberar valores?",
          "Não. O escritório não pede pagamento por PIX ou transferência para liberar alvará ou valores de processo. "
          "Se receber esse tipo de mensagem, confirme pelos canais oficiais antes de qualquer coisa."),
@@ -853,16 +1123,18 @@ def perguntas_frequentes():
     corpo = (
         page_hero(crumbs, "Dúvidas", "Perguntas frequentes",
                   "Respostas curtas para as dúvidas mais comuns sobre cargo de confiança, trabalho externo, home office "
-                  "e o processo trabalhista.", situacao="")
+                  "e o atendimento do escritório.", situacao="")
         + '<div class="page-body"><article class="prose">' + blocos + "</article>"
         '<aside class="aside">' + aside_cta("", "Não achou a sua dúvida?",
                                            "Conte a sua situação. Um advogado do escritório responde.")
-        + aside_links("Temas", TEMAS) + "</aside></div>"
+        + aside_links("Art. 62 da CLT", TEMAS)
+        + aside_links("Outros temas", [(t["url"], t["nome"]) for t in OUTROS_TEMAS[:5]] + [("/atuacao/", "Todas as áreas")])
+        + "</aside></div>"
     )
     salvar("/perguntas-frequentes/", pagina(
         "/perguntas-frequentes/", "Perguntas frequentes sobre hora extra e art. 62 da CLT | PGM Advogados",
-        "Cargo de confiança, trabalho externo, home office, prazos e audiências: respostas curtas para as dúvidas mais "
-        "comuns de quem trabalha em cargo de gestão.",
+        "Cargo de confiança, trabalho externo, home office, pejotização e atendimento: respostas curtas para as dúvidas "
+        "mais comuns de quem trabalha em cargo de gestão.",
         corpo, jsonld_extra=[breadcrumb_jsonld(crumbs), faq_jsonld(todas)]), "0.8")
 
 
@@ -906,8 +1178,9 @@ def contato():
         '<li><a href="tel:+5511988292796">Telefone ' + TELEFONE + "</a></li>"
         '<li><a href="mailto:' + EMAIL + '">' + EMAIL + "</a></li>"
         "</ul></div>"
-        '<div class="aside-card"><h2>Endereço</h2><p>' + ENDERECO_1 + "<br>" + ENDERECO_2 + "</p>"
-        "<p>Atendimento presencial com hora marcada e por videochamada.</p>"
+        '<div class="aside-card"><h2>Atendimento</h2>'
+        "<p>Presencial em São Paulo, com hora marcada, e por videochamada.</p>"
+        "<p>" + ENDERECO_1 + "<br>" + ENDERECO_2 + "</p>"
         '<ul><li><a href="https://www.google.com/maps/search/?api=1&query=Alameda+Andr%C3%B4meda+885+Alphaville+Barueri" '
         'target="_blank" rel="noopener">Abrir no mapa</a></li></ul></div>'
         + aside_links("Antes de enviar", [("/#triagem-sec", "Triagem em quatro perguntas"),
@@ -915,9 +1188,9 @@ def contato():
                                           ("/aviso-de-golpe/", "Aviso de golpe")])
         + "</aside></div>"
     )
-    salvar("/contato/", pagina("/contato/", "Contato | PGM Advogados — Alphaville, Barueri/SP",
+    salvar("/contato/", pagina("/contato/", "Contato | PGM Advogados — São Paulo/SP",
                                "Fale com o PGM Advogados pelo WhatsApp, telefone ou e-mail. Atendimento presencial em "
-                               "Alphaville, Barueri/SP, e por videochamada.",
+                               "São Paulo e por videochamada.",
                                corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.8")
 
 
@@ -926,10 +1199,11 @@ def local(caminho, titulo_tag, descricao, h1, lead, paragrafos):
     corpo = (
         page_hero(crumbs, "Atendimento", h1, lead, situacao="")
         + '<div class="page-body"><article class="prose">' + "".join(paragrafos)
-        + "<h2>Temas em que o escritório atua</h2><ul>"
-        + "".join('<li><a href="' + u + '">' + n + "</a></li>" for u, n in TEMAS)
-        + '<li><a href="/perfis/bancario/">Gerente e cargo de confiança bancário</a></li></ul>'
-        "<h2>Endereço</h2><p>" + ENDERECO_1 + "<br>" + ENDERECO_2 + "</p>"
+        + "<h2>Temas em que o escritório atua</h2>"
+        + ul(['<a href="' + u + '">' + n + "</a>" for u, n in TEMAS]
+             + ['<a href="/perfis/bancario/">Gerente e cargo de confiança bancário</a>']
+             + ['<a href="' + t["url"] + '">' + t["nome"] + "</a>" for t in OUTROS_TEMAS])
+        + "<h2>Endereço</h2><p>" + ENDERECO_1 + "<br>" + ENDERECO_2 + "</p>"
         "</article>"
         '<aside class="aside">' + aside_cta("") + aside_links("Para quem é", [("/perfis/" + p["slug"] + "/", p["nome"]) for p in PERFIS])
         + "</aside></div>"
@@ -940,31 +1214,31 @@ def local(caminho, titulo_tag, descricao, h1, lead, paragrafos):
 
 def locais():
     local(
+        "/advogado-trabalhista-sao-paulo/",
+        "Advogado trabalhista em São Paulo | PGM Advogados",
+        "Advocacia trabalhista para gerentes, coordenadores, vendedores externos e profissionais em home office em "
+        "São Paulo, com atendimento presencial ou por videochamada.",
+        "Advogado trabalhista em São Paulo",
+        "O escritório atende profissionais de São Paulo presencialmente, com hora marcada, ou por videochamada.",
+        ["<h2>Atendimento presencial ou a distância</h2>"
+         "<p>A primeira conversa pode ser presencial em São Paulo ou por videochamada. O envio de documentos e o "
+         "acompanhamento do processo também podem ser feitos a distância, e as audiências trabalhistas, hoje, muitas "
+         "vezes acontecem por videoconferência.</p>"
+         "<p>O escritório atua só pelo trabalhador, com foco nas exceções do art. 62 da CLT.</p>"],
+    )
+    local(
         "/advogado-trabalhista-alphaville/",
         "Advogado trabalhista em Alphaville e Barueri | PGM Advogados",
         "Escritório de advocacia trabalhista em Alphaville, Barueri/SP, para gerentes, coordenadores, vendedores "
         "externos e profissionais em home office.",
         "Advogado trabalhista em Alphaville e Barueri",
-        "O PGM fica no Condomínio Brascan, em Alphaville, e atende profissionais de Barueri e região presencialmente, "
-        "com hora marcada, ou por videochamada.",
+        "O PGM fica no Condomínio Brascan, em Alphaville, e atende profissionais de Barueri e região com hora marcada "
+        "ou por videochamada.",
         ["<h2>Para quem trabalha na região</h2>"
          "<p>Alphaville reúne sedes administrativas, centros de distribuição e equipes comerciais. São ambientes em que "
          "muitos profissionais são enquadrados como cargo de confiança ou trabalho externo — e em que a rotina nem "
          "sempre confirma esse enquadramento.</p>"
          "<p>O escritório atua só pelo trabalhador, com foco nas exceções do art. 62 da CLT.</p>"],
-    )
-    local(
-        "/advogado-trabalhista-sao-paulo/",
-        "Advogado trabalhista para profissionais de São Paulo | PGM Advogados",
-        "Advocacia trabalhista para gerentes, coordenadores, vendedores externos e profissionais em home office da "
-        "cidade de São Paulo, por videochamada ou em Alphaville.",
-        "Advogado trabalhista para profissionais de São Paulo",
-        "O escritório atende profissionais da capital por videochamada ou presencialmente em Alphaville, na Grande "
-        "São Paulo.",
-        ["<h2>Atendimento a distância, do começo ao fim</h2>"
-         "<p>A primeira conversa, o envio de documentos e o acompanhamento do processo podem ser feitos a distância. "
-         "As audiências trabalhistas, hoje, também acontecem muitas vezes por videoconferência.</p>"
-         "<p>Quem prefere conversar pessoalmente pode marcar um horário no escritório, em Alphaville.</p>"],
     )
 
 
@@ -1034,7 +1308,8 @@ def pagina_404():
     corpo = (
         page_hero([INICIO, ("Página não encontrada", "/404.html")], "Erro 404", "Esta página não existe",
                   "O endereço pode ter mudado. Escolha um dos caminhos abaixo.")
-        + '<section class="section">' + perfis_cards() + "</section>"
+        + '<section class="section">' + perfis_cards()
+        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação →</a></section>'
     )
     salvar("/404.html", pagina("/404.html", "Página não encontrada | PGM Advogados",
                                "A página procurada não existe no site do PGM Advogados.", corpo, indexar=False),
@@ -1042,7 +1317,94 @@ def pagina_404():
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# SEO: sitemap e robots
+# BLOG (Jekyll): layout dos artigos e página com a lista
+# ════════════════════════════════════════════════════════════════════════════
+
+def blog_layout():
+    """Gera _layouts/artigo.html. Os artigos em _posts/*.md usam este layout (definido em _config.yml)."""
+    crumbs = [INICIO, ("Artigos", "/artigos/"), ("{{ page.title | escape }}", "{{ page.url }}")]
+    meta = ('<p class="artigo-meta">Publicado em {{ page.date | date: "%d/%m/%Y" }}'
+            "{% if page.atualizado %} · atualizado em {{ page.atualizado | date: \"%d/%m/%Y\" }}{% endif %}"
+            ' · {{ page.autor | default: "Equipe PGM Advogados" }}</p>')
+    situacao_href = '/contato/{% if page.tema %}?situacao={{ page.tema }}{% endif %}'
+    aside = (
+        '<aside class="aside">'
+        '<div class="aside-card aside-dark"><h2>Sua rotina parece com essa?</h2>'
+        "<p>Conte como era o seu dia de trabalho. Um advogado do escritório responde para marcar a conversa.</p>"
+        '<a class="btn btn-solid-light" href="' + situacao_href + '">Enviar meu caso para análise</a></div>'
+        '<div class="aside-card"><h3>Mais artigos</h3><ul>'
+        "{% for p in site.posts limit:6 %}{% if p.url != page.url %}"
+        '<li><a href="{{ p.url }}">{{ p.title | escape }}</a></li>'
+        "{% endif %}{% endfor %}"
+        '<li><a href="/artigos/">Todos os artigos</a></li></ul></div>'
+        + aside_links("Áreas de atuação", TEMAS + [("/atuacao/", "Todas as áreas")])
+        + "</aside>"
+    )
+    corpo = (
+        page_hero(crumbs, "Artigo", "{{ page.title | escape }}", "{{ page.description | escape }}", extra=meta)
+        + '<div class="page-body"><article class="prose artigo">\n{{ content }}\n'
+        '<p class="nota">Texto informativo, sem caráter de consulta. A análise de cada caso depende dos fatos e dos '
+        "documentos, e é feita em conversa com um advogado.</p>"
+        "</article>" + aside + "</div>"
+        + cta_band()
+    )
+    ld = (
+        '<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting",'
+        '"headline":{{ page.title | jsonify }},"description":{{ page.description | jsonify }},'
+        '"datePublished":"{{ page.date | date_to_xmlstring }}",'
+        '"dateModified":"{% if page.atualizado %}{{ page.atualizado | date_to_xmlstring }}{% else %}{{ page.date | date_to_xmlstring }}{% endif %}",'
+        '"author":{"@type":"Organization","name":"PGM Advogados","url":"' + DOMINIO + '/"},'
+        '"publisher":{"@type":"Organization","name":"PGM Advogados","url":"' + DOMINIO + '/",'
+        '"logo":{"@type":"ImageObject","url":"' + DOMINIO + '/pgm-logo.png"}},'
+        '"mainEntityOfPage":"' + DOMINIO + '{{ page.url }}","image":"' + DOMINIO + '/og-image.jpg","inLanguage":"pt-BR"}'
+        "</script>"
+        '<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":['
+        '{"@type":"ListItem","position":1,"name":"Início","item":"' + DOMINIO + '/"},'
+        '{"@type":"ListItem","position":2,"name":"Artigos","item":"' + DOMINIO + '/artigos/"},'
+        '{"@type":"ListItem","position":3,"name":{{ page.title | jsonify }},"item":"' + DOMINIO + '{{ page.url }}"}]}'
+        "</script>"
+    )
+    html = pagina("{{ page.url }}", "{{ page.title | escape }} | PGM Advogados", "{{ page.description | escape }}",
+                  corpo, og_titulo="{{ page.title | escape }}", og_tipo="article", liquid=True, ld_bruto=ld)
+    destino = os.path.join(RAIZ, "_layouts", "artigo.html")
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, "w", encoding="utf-8") as f:
+        f.write("{% comment %}Gerado por _fonte/gerar_site.py. Para mudar, edite o gerador e rode de novo."
+                "{% endcomment %}" + html)
+
+
+def artigos_index():
+    crumbs = [INICIO, ("Artigos", "/artigos/")]
+    lista = (
+        "{% if site.posts.size > 0 %}"
+        '<div class="perfis-grid">'
+        "{% for post in site.posts %}"
+        '<a class="perfil-card artigo-card" href="{{ post.url }}">'
+        '<span class="tag">{{ post.date | date: "%d/%m/%Y" }}</span>'
+        "<h2>{{ post.title | escape }}</h2>"
+        "<p>{{ post.description | escape }}</p>"
+        '<span class="mais">Ler o artigo →</span></a>'
+        "{% endfor %}"
+        "</div>"
+        "{% else %}"
+        '<p class="section-lead">Os primeiros artigos estão a caminho.</p>'
+        "{% endif %}"
+    )
+    corpo = (
+        page_hero(crumbs, "Artigos", "Artigos sobre direitos trabalhistas",
+                  "Textos curtos sobre jornada, cargos de gestão, home office, pejotização e outros temas do Direito do "
+                  "Trabalho. São informativos: não substituem a análise de um caso.", situacao="")
+        + '<section class="section">' + lista + "</section>"
+        + cta_band()
+    )
+    salvar("/artigos/", pagina("/artigos/", "Artigos sobre direitos trabalhistas | PGM Advogados",
+                               "Artigos sobre hora extra, cargo de confiança, trabalho externo, home office, "
+                               "pejotização e outros temas do Direito do Trabalho.",
+                               corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)]), "0.7", liquid=True)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# SEO: sitemap (com os artigos, via Liquid) e robots
 # ════════════════════════════════════════════════════════════════════════════
 
 def sitemap_e_robots(data="2026-12-09"):
@@ -1050,18 +1412,27 @@ def sitemap_e_robots(data="2026-12-09"):
         "  <url><loc>" + DOMINIO + c + "</loc><lastmod>" + data + "</lastmod><priority>" + p + "</priority></url>\n"
         for c, p in GERADAS
     )
+    posts = (
+        "{% for post in site.posts %}"
+        "  <url><loc>" + DOMINIO + "{{ post.url }}</loc>"
+        "<lastmod>{% if post.atualizado %}{{ post.atualizado | date: \"%Y-%m-%d\" }}{% else %}{{ post.date | date: \"%Y-%m-%d\" }}{% endif %}</lastmod>"
+        "<priority>0.6</priority></url>\n"
+        "{% endfor %}"
+    )
     with open(os.path.join(RAIZ, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+        f.write(FRONT_MATTER + '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + posts + "</urlset>\n")
     with open(os.path.join(RAIZ, "robots.txt"), "w", encoding="utf-8") as f:
         f.write("User-agent: *\nAllow: /\n\nSitemap: " + DOMINIO + "/sitemap.xml\n")
 
 
 if __name__ == "__main__":
     home()
+    atuacao_hub()
     cargo_de_confianca()
     trabalho_externo()
     teletrabalho()
+    outros_temas()
     perfis()
     como_funciona()
     escritorio()
@@ -1070,6 +1441,8 @@ if __name__ == "__main__":
     locais()
     aviso_golpe()
     privacidade()
+    artigos_index()
+    blog_layout()
     pagina_404()
     sitemap_e_robots()
-    print(str(len(GERADAS)) + " páginas no sitemap + 404")
+    print(str(len(GERADAS)) + " páginas no sitemap (+ artigos) + 404 + layout do blog")
