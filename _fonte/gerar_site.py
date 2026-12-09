@@ -294,7 +294,7 @@ def home():
 
 EQUIPE = [
     # nome, OAB, título exibido, iniciais, linha extra (formação — preencher quando informada)
-    ("Lauro Moura Luiz Junior", "OAB/SP 538.842", "Advogado", "LM", ""),
+    # ("Lauro Moura Luiz Junior", "OAB/SP 538.842", "Advogado", "LM", ""),  # retirado por enquanto (09/12/2026)
     ("Beatriz Fernanda Moura Luz", "OAB/SP 422.939", "Advogada", "BM", ""),
     ("Lucas Pessoa Rodrigues", "OAB/SP 537.988", "Advogado", "LP", ""),
 ]
