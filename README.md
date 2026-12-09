@@ -10,7 +10,8 @@ Site estático (HTML + CSS + JS), publicado pelo GitHub Pages em https://pgmadvo
 - `pejotizacao/`, `equiparacao-salarial/`, `acumulo-e-desvio-de-funcao/`, `assedio-moral/`,
   `burnout-e-doenca-ocupacional/`, `rescisao-indireta/`, `plr-bonus-e-comissoes/`, `sobreaviso/` — outros temas
 - `perfis/` — "Para quem é" e as seis páginas por cargo (inclui bancário)
-- `como-funciona/`, `escritorio/`, `perguntas-frequentes/`, `contato/`
+- `como-funciona/`, `escritorio/`, `socios/`, `perguntas-frequentes/`, `contato/`
+- `img/` — fotos dos sócios (`img/socios/`, formato 4:5) e do escritório (`img/escritorio/`)
 - `advogado-trabalhista-sao-paulo/`, `advogado-trabalhista-alphaville/` — páginas locais
 - `aviso-de-golpe/`, `privacidade/`, `404.html`
 - `artigos/` e `_posts/` — blog (ver abaixo)
@@ -36,8 +37,10 @@ A pasta `_fonte` não aparece no site publicado.
 python3 _fonte/gerar_site.py
 ```
 
-Dados ainda pendentes, em `_fonte/base.py`: `CNPJ` e `REGISTRO_OAB_SOCIEDADE`. A equipe está fora do site
-por enquanto; para voltar a exibi-la, preencha a lista `EQUIPE` em `_fonte/gerar_site.py` e regere.
+Dados ainda pendentes, em `_fonte/base.py`: `CNPJ` e `REGISTRO_OAB_SOCIEDADE`. Os sócios ficam na lista
+`EQUIPE` de `_fonte/gerar_site.py` (formação, minibio, WhatsApp e e-mail individuais aparecem quando preenchidos).
+
+O topo da home (pilha de registros e grade do fundo) e a vitrine de cargos são gerados em `_fonte/visual.py`.
 
 Linha editorial: o site explica a regra geral e os sinais de cada situação. Provas, documentos, prazos do
 caso concreto e estratégia ficam para a conversa com o advogado.

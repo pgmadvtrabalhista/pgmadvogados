@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════════
    PGM Advogados — script.js
-   1) Grade cinética do hero (só na home)
+   1) Cabeçalho, botões, grade do fundo, pilha da home e vitrine de cargos
    2) Menu mobile
    3) Abas de atuação
    4) Triagem "Seu cargo se enquadra?"
@@ -17,176 +17,176 @@
     return "https://wa.me/" + WHATS + "?text=" + encodeURIComponent(texto);
   }
 
-  initGrid();
+  var reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  initHeader();
+  initFlip();
+  initChao();
+  initPilha();
+  initVitrine();
   initMenu();
   initTabs();
   initTriagem();
   initContato();
 
-  /* ── 1. Grade cinética ─────────────────────────────────────────────── */
+  /* ── Cabeçalho: ganha fundo ao rolar ───────────────────────────────── */
 
-  function initGrid() {
-    var canvas = document.getElementById("kineticGrid");
-    var hero = document.getElementById("inicio");
-    if (!canvas || !hero) return;
+  function initHeader() {
+    var h = document.getElementById("header");
+    if (!h) return;
+    function marca() { h.classList.toggle("is-rolado", window.scrollY > 12); }
+    marca();
+    window.addEventListener("scroll", marca, { passive: true });
+  }
 
-    var CELL_SIZE = 58, INFLUENCE_RADIUS = 240, MAX_WARP = 16, DOT_SPACING = 30;
-    var LERP_SPEED = 0.08, IDLE_DELAY = 4000;
-    var LINE_BASE = { r: 255, g: 255, b: 255, a: 0.07 };
-    var NODE_BASE_RADIUS = 1.5, NODE_ACTIVE_RADIUS = 3.0;
-    var THEME = {
-      lineActive: { r: 196, g: 110, b: 135, a: 0.75 },
-      nodeActive: { r: 214, g: 150, b: 170, a: 1.0 },
-      glow: "196,110,135",
-      ripple: "196,110,135"
-    };
+  /* ── Botões: rótulo em duas faces, que vira ao passar o mouse ──────── */
 
-    var ctx = canvas.getContext("2d");
-    var mouse = { x: -9999, y: -9999 };
-    var target = { x: -9999, y: -9999 };
-    var ripples = [];
-    var size = { w: 0, h: 0 };
-    var lastMove = 0, idle = true;
-
-    function lerpN(a, b, t) { return a + (b - a) * t; }
-    function lerpColor(base, active, t) {
-      return "rgba(" + Math.round(lerpN(base.r, active.r, t)) + "," +
-        Math.round(lerpN(base.g, active.g, t)) + "," +
-        Math.round(lerpN(base.b, active.b, t)) + "," +
-        lerpN(base.a, active.a, t).toFixed(3) + ")";
-    }
-
-    function warped(gx, gy, col, row, cols, rows) {
-      var edge = 1.5;
-      var colPin = Math.min(col / edge, (cols - 1 - col) / edge, 1);
-      var rowPin = Math.min(row / edge, (rows - 1 - row) / edge, 1);
-      var pin = colPin * colPin * rowPin * rowPin;
-      var dx = gx - mouse.x, dy = gy - mouse.y;
-      var dist = Math.hypot(dx, dy);
-      var proximity = Math.max(0, 1 - dist / INFLUENCE_RADIUS) * pin;
-      var rx = 0, ry = 0;
-      for (var i = 0; i < ripples.length; i++) {
-        var r = ripples[i];
-        var rdist = Math.hypot(gx - r.x, gy - r.y);
-        var diff = rdist - r.radius;
-        if (Math.abs(diff) < 55) {
-          var strength = (1 - Math.abs(diff) / 55) * r.opacity * 14 * pin;
-          var ang = Math.atan2(gy - r.y, gx - r.x);
-          var sign = diff < 0 ? -1 : 1;
-          rx -= Math.cos(ang) * strength * sign;
-          ry -= Math.sin(ang) * strength * sign;
-        }
-      }
-      if (dist < INFLUENCE_RADIUS && dist > 0 && pin > 0) {
-        var t = dist / INFLUENCE_RADIUS;
-        var eased = t < 0.01 ? 0 : (1 - t) * (1 - t) * Math.min(1, dist / 60);
-        var amt = eased * MAX_WARP * pin;
-        var a = Math.atan2(dy, dx);
-        return { x: gx - Math.cos(a) * amt + rx, y: gy - Math.sin(a) * amt + ry, p: proximity };
-      }
-      return { x: gx + rx, y: gy + ry, p: proximity };
-    }
-
-    function draw(now) {
-      var W = size.w, H = size.h;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(255,255,255,0.04)";
-      for (var x = DOT_SPACING / 2; x < W; x += DOT_SPACING) {
-        for (var y = DOT_SPACING / 2; y < H; y += DOT_SPACING) {
-          ctx.beginPath(); ctx.arc(x, y, 0.7, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      for (var i = ripples.length - 1; i >= 0; i--) {
-        var age = (now - ripples[i].born) / 1000;
-        ripples[i].radius = Math.max(0, age * 340);
-        ripples[i].opacity = Math.max(0, 1 - age * 1.2);
-        if (ripples[i].opacity <= 0) ripples.splice(i, 1);
-      }
-      var cols = Math.max(2, Math.ceil(W / CELL_SIZE)) + 1;
-      var rows = Math.max(2, Math.ceil(H / CELL_SIZE)) + 1;
-      var cw = W / (cols - 1), ch = H / (rows - 1);
-      var pts = [];
-      for (var r = 0; r < rows; r++) {
-        pts[r] = [];
-        for (var c = 0; c < cols; c++) pts[r][c] = warped(c * cw, r * ch, c, r, cols, rows);
-      }
-      function seg(p1, p2) {
-        var avg = (p1.p + p2.p) / 2, t = avg * avg * (3 - 2 * avg);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = lerpColor(LINE_BASE, THEME.lineActive, t);
-        ctx.lineWidth = lerpN(0.7, 1.4, t);
-        ctx.stroke();
-      }
-      for (r = 0; r < rows; r++) for (c = 0; c < cols - 1; c++) seg(pts[r][c], pts[r][c + 1]);
-      for (c = 0; c < cols; c++) for (r = 0; r < rows - 1; r++) seg(pts[r][c], pts[r + 1][c]);
-      for (r = 0; r < rows; r++) {
-        for (c = 0; c < cols; c++) {
-          var p = pts[r][c], t = p.p * p.p * (3 - 2 * p.p);
-          var rad = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
-          if (t > 0.3) {
-            var gr = rad + lerpN(0, 6, (t - 0.3) / 0.7);
-            var grd = ctx.createRadialGradient(p.x, p.y, rad * 0.5, p.x, p.y, gr);
-            grd.addColorStop(0, "rgba(" + THEME.glow + "," + (t * 0.3).toFixed(3) + ")");
-            grd.addColorStop(1, "rgba(" + THEME.glow + ",0)");
-            ctx.beginPath(); ctx.arc(p.x, p.y, gr, 0, Math.PI * 2); ctx.fillStyle = grd; ctx.fill();
-          }
-          ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-          ctx.fillStyle = lerpColor({ r: 255, g: 255, b: 255, a: 0.16 }, THEME.nodeActive, t);
-          ctx.fill();
-        }
-      }
-      for (i = 0; i < ripples.length; i++) {
-        ctx.beginPath(); ctx.arc(ripples[i].x, ripples[i].y, Math.max(0, ripples[i].radius), 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(" + THEME.ripple + "," + (ripples[i].opacity * 0.25).toFixed(3) + ")";
-        ctx.lineWidth = 1.4; ctx.stroke();
-      }
-    }
-
-    function animate(now) {
-      if (idle || now - lastMove > IDLE_DELAY) {
-        var t = now / 1000;
-        target.x = size.w * (0.5 + 0.3 * Math.sin(t * 0.29));
-        target.y = size.h * (0.5 + 0.24 * Math.sin(t * 0.43 + 1.3));
-      }
-      mouse.x = lerpN(mouse.x, target.x, LERP_SPEED);
-      mouse.y = lerpN(mouse.y, target.y, LERP_SPEED);
-      draw(now);
-      requestAnimationFrame(animate);
-    }
-
-    function setSize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var rect = hero.getBoundingClientRect();
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      canvas.style.width = rect.width + "px";
-      canvas.style.height = rect.height + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      size.w = rect.width; size.h = rect.height;
-    }
-
-    setSize();
-    if ("ResizeObserver" in window) new ResizeObserver(setSize).observe(hero);
-    else window.addEventListener("resize", setSize);
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      draw(performance.now());
-      return;
-    }
-    idle = window.matchMedia("(hover: none)").matches;
-
-    hero.addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "mouse") return;
-      var rect = hero.getBoundingClientRect();
-      target.x = e.clientX - rect.left; target.y = e.clientY - rect.top;
-      lastMove = performance.now(); idle = false;
+  function initFlip() {
+    document.querySelectorAll(".btn").forEach(function (b) {
+      if (b.querySelector(".flip-box")) return;
+      var rotulo = b.innerHTML;
+      b.innerHTML = '<span class="flip-box"><span class="flip-face">' + rotulo +
+        '</span><span class="flip-face flip-back" aria-hidden="true">' + rotulo + "</span></span>";
+      b.classList.add("flip");
     });
-    hero.addEventListener("pointerleave", function () { idle = true; });
-    hero.addEventListener("click", function (e) {
-      var rect = hero.getBoundingClientRect();
-      ripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, radius: 0, opacity: 1, born: performance.now() });
+  }
+
+  /* ── Grade do fundo: a lanterna bordô segue o mouse ────────────────── */
+
+  function initChao() {
+    if (reduzido) return;
+    document.querySelectorAll(".chao").forEach(function (chao) {
+      var secao = chao.parentElement;
+      var luz = chao.querySelector(".chao-luz");
+      var aceso = chao.querySelector(".chao-aceso");
+      if (!secao || !luz || !aceso) return;
+      var TAM = 340, quadro = 0;
+      function ajusta() {
+        aceso.style.width = secao.offsetWidth + "px";
+        aceso.style.height = secao.offsetHeight + "px";
+      }
+      ajusta();
+      if (window.ResizeObserver) new ResizeObserver(ajusta).observe(secao);
+      secao.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        cancelAnimationFrame(quadro);
+        quadro = requestAnimationFrame(function () {
+          var r = secao.getBoundingClientRect();
+          var x = e.clientX - r.left - TAM / 2, y = e.clientY - r.top - TAM / 2;
+          luz.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+          aceso.style.transform = "translate3d(" + (-x) + "px," + (-y) + "px,0)";
+          chao.setAttribute("data-luz", "on");
+        });
+      });
+      secao.addEventListener("pointerleave", function () {
+        cancelAnimationFrame(quadro);
+        chao.setAttribute("data-luz", "off");
+      });
     });
-    requestAnimationFrame(animate);
+  }
+
+  /* ── A pilha de registros: inclina com o mouse e se abre em camadas ── */
+
+  function initPilha() {
+    var pilha = document.getElementById("pilha");
+    if (!pilha) return;
+    var botao = pilha.querySelector(".pilha-botao");
+    var inclina = pilha.querySelector(".pilha-inclina");
+    var alvo = { x: 0, y: 0 }, atual = { x: 0, y: 0 }, rodando = false, tipoPonteiro = "mouse";
+
+    function abre(sim) {
+      pilha.classList.toggle("is-aberta", sim);
+      botao.setAttribute("aria-expanded", String(sim));
+      if (!sim) pilha.removeAttribute("data-lit");
+    }
+    function anima() {
+      atual.x += (alvo.x - atual.x) * 0.08;
+      atual.y += (alvo.y - atual.y) * 0.08;
+      var aberta = pilha.classList.contains("is-aberta") ? 4 : 0;
+      inclina.style.setProperty("--ry", (atual.x * 3.5).toFixed(3));
+      inclina.style.setProperty("--rx", (atual.y * -3.5 + aberta).toFixed(3));
+      if (Math.abs(alvo.x - atual.x) > 0.001 || Math.abs(alvo.y - atual.y) > 0.001) {
+        requestAnimationFrame(anima);
+      } else { rodando = false; }
+    }
+    function mexe() { if (!rodando && !reduzido) { rodando = true; requestAnimationFrame(anima); } }
+
+    pilha.addEventListener("pointermove", function (e) {
+      if (reduzido || e.pointerType !== "mouse") return;
+      var r = pilha.getBoundingClientRect();
+      alvo.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      alvo.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      mexe();
+    });
+    pilha.addEventListener("pointerleave", function () {
+      alvo.x = 0; alvo.y = 0; mexe();
+      abre(false);
+    });
+    botao.addEventListener("pointerdown", function (e) { tipoPonteiro = e.pointerType; });
+    botao.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") abre(true); });
+    // Toque e teclado não têm "passar o mouse": alternam com o clique.
+    botao.addEventListener("click", function (e) {
+      if (e.detail === 0 || tipoPonteiro !== "mouse") abre(!pilha.classList.contains("is-aberta"));
+    });
+    pilha.querySelectorAll(".cartao").forEach(function (c) {
+      c.addEventListener("pointerenter", function () {
+        pilha.setAttribute("data-lit", c.getAttribute("data-i"));
+        abre(true);
+      });
+      c.addEventListener("pointerleave", function () { pilha.removeAttribute("data-lit"); });
+    });
+  }
+
+  /* ── Vitrine: escolher um cargo mostra o exemplo ───────────────────── */
+
+  function initVitrine() {
+    var v = document.getElementById("vitrine");
+    if (!v) return;
+    var abas = Array.prototype.slice.call(v.querySelectorAll(".vitrine-aba"));
+    var itens = abas.map(function (a) { return a.parentElement; });
+    var cartoes = Array.prototype.slice.call(v.querySelectorAll(".vitrine-cartao"));
+    var palco = document.getElementById("vitrinePalco");
+    var pilula = v.querySelector(".vitrine-pilula");
+    var ativo = 0;
+
+    function posicionaPilula() {
+      var item = itens[ativo];
+      pilula.style.transform = "translateY(" + item.offsetTop + "px)";
+      pilula.style.height = item.offsetHeight + "px";
+    }
+    function ativa(i, foco) {
+      ativo = i;
+      abas.forEach(function (a, j) {
+        var on = j === i;
+        itens[j].classList.toggle("is-ativo", on);
+        a.setAttribute("aria-selected", String(on));
+        a.setAttribute("tabindex", on ? "0" : "-1");
+      });
+      cartoes.forEach(function (c, j) { c.classList.toggle("is-ativo", j === i); });
+      palco.setAttribute("data-desenho", abas[i].getAttribute("data-desenho"));
+      palco.setAttribute("aria-labelledby", abas[i].id);
+      if (foco) abas[i].focus();
+      // A altura do item muda enquanto a descrição abre: a pílula acompanha.
+      var t0 = performance.now();
+      (function segue() {
+        posicionaPilula();
+        if (performance.now() - t0 < 500) requestAnimationFrame(segue);
+      })();
+    }
+    abas.forEach(function (a, i) {
+      a.addEventListener("click", function () { ativa(i); });
+      a.addEventListener("keydown", function (e) {
+        var n = abas.length, prox = null;
+        if (e.key === "ArrowDown") prox = (i + 1) % n;
+        else if (e.key === "ArrowUp") prox = (i - 1 + n) % n;
+        else if (e.key === "Home") prox = 0;
+        else if (e.key === "End") prox = n - 1;
+        if (prox !== null) { e.preventDefault(); ativa(prox, true); }
+      });
+    });
+    posicionaPilula();
+    window.addEventListener("resize", posicionaPilula);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionaPilula);
   }
 
   /* ── 2. Menu mobile ────────────────────────────────────────────────── */

@@ -9,7 +9,7 @@ import json
 from html import escape
 
 DOMINIO = "https://pgmadvogados.com.br"
-VERSAO = "20261209b"  # muda a cada publicação para o navegador não usar CSS/JS antigos
+VERSAO = "20261209c"  # muda a cada publicação para o navegador não usar CSS/JS antigos
 WHATS = "5511988292796"
 TELEFONE = "(11) 98829-2796"
 EMAIL = "pgmadvtrabalhista@gmail.com"
@@ -157,18 +157,24 @@ def breadcrumb_html(crumbs):
     return '<nav class="breadcrumb" aria-label="Você está em">' + '<span aria-hidden="true">/</span>'.join(partes) + "</nav>"
 
 
-def page_hero(crumbs, eyebrow, h1, lead, situacao=None, cta2=None, extra=""):
+def page_hero(crumbs, eyebrow, h1, lead, situacao=None, cta2=None, extra="", foto=None):
+    from visual import chao
     ctas = extra
     if situacao is not None:
         href = "/contato/" + ("?situacao=" + situacao if situacao else "")
-        ctas += '<div class="hero-ctas"><a class="btn btn-solid-light" href="' + href + '">Enviar meu caso para análise</a>'
+        ctas += '<div class="hero-ctas"><a class="btn btn-bordo" href="' + href + '">Enviar meu caso para análise</a>'
         if cta2:
-            ctas += '<a class="btn btn-ghost-light" href="' + cta2[1] + '">' + cta2[0] + "</a>"
+            ctas += '<a class="btn btn-outline" href="' + cta2[1] + '">' + cta2[0] + "</a>"
         ctas += "</div>"
+    # A etiqueta acima do título só aparece quando informa algo: a referência legal do tema.
+    ref = '<p class="referencia">' + eyebrow + "</p>" if eyebrow and eyebrow.startswith(("Art", "Súmula")) else ""
     return (
-        '<section class="page-hero"><div class="page-hero-inner">'
+        '<section class="page-hero' + (" com-foto" if foto else "") + '">' + chao("chao-pagina")
+        + ('<div class="page-hero-foto" aria-hidden="true"><img src="' + foto + '" alt="" width="1344" height="756">'
+           "</div>" if foto else "")
+        + '<div class="page-hero-inner">'
         + breadcrumb_html(crumbs)
-        + '<p class="eyebrow eyebrow-light">' + eyebrow + "</p>"
+        + ref
         + "<h1>" + h1 + "</h1>"
         + '<p class="page-lead">' + lead + "</p>"
         + ctas
@@ -206,30 +212,28 @@ def aside_links(titulo, links):
 def cta_band(titulo="Sua jornada deixou rastros?",
              texto="Conte como era a sua rotina. A primeira conversa serve para entender o caso e dizer, com clareza, se há base para uma ação."):
     return (
-        '<section class="cta-band"><h2>' + titulo + "</h2><p>" + texto + "</p>"
+        '<section class="cta-band"><div class="cta-inner"><h2>' + titulo + "</h2><p>" + texto + "</p>"
         '<div class="hero-ctas"><a class="btn btn-solid-light" href="/contato/">Enviar meu caso para análise</a>'
         '<a class="btn btn-ghost-light" href="' + whats_link() + '" target="_blank" rel="noopener">Falar pelo WhatsApp</a></div>'
-        "</section>"
+        "</div></section>"
     )
 
 
-def cards(itens, nivel="h3", mais="Ver o tema →", classe="perfis-grid"):
-    """itens: lista de (url, tag, nome, resumo)."""
+def cards(itens, nivel="h3", mais="", classe="indice"):
+    """itens: lista de (url, ref, nome, resumo). Lista em forma de índice, não grade de cartões."""
     html = ""
     for url, tag, nome, resumo in itens:
         html += (
-            '<a class="perfil-card" href="' + url + '">'
-            + ('<span class="tag">' + tag + "</span>" if tag else "")
-            + "<" + nivel + ">" + nome + "</" + nivel + ">"
-            "<p>" + resumo + "</p>"
-            '<span class="mais">' + mais + "</span></a>"
+            '<li><a href="' + url + '">'
+            + '<span class="indice-ref">' + (tag or "") + "</span>"
+            + '<span class="indice-texto"><' + nivel + ' class="indice-nome">' + nome + "</" + nivel + ">"
+            '<span class="indice-resumo">' + resumo + "</span></span></a></li>"
         )
-    return '<div class="' + classe + '">' + html + "</div>"
+    return '<ul class="' + classe + '">' + html + "</ul>"
 
 
 def perfis_cards(nivel="h3"):
-    return cards([("/perfis/" + p["slug"] + "/", p["tag"], p["nome"], p["resumo"]) for p in PERFIS],
-                 nivel, "Ver a situação →")
+    return cards([("/perfis/" + p["slug"] + "/", p["tag"], p["nome"], p["resumo"]) for p in PERFIS], nivel)
 
 
 def temas_cards(nivel="h3"):
@@ -237,8 +241,7 @@ def temas_cards(nivel="h3"):
 
 
 def outros_cards(nivel="h3", excluir=None):
-    return cards([(t["url"], t["tag"], t["nome"], t["resumo"]) for t in OUTROS_TEMAS if t["url"] != excluir], nivel,
-                 classe="perfis-grid quatro")
+    return cards([(t["url"], t["tag"], t["nome"], t["resumo"]) for t in OUTROS_TEMAS if t["url"] != excluir], nivel)
 
 
 # ── Cabeçalho e rodapé ──────────────────────────────────────────────────────
@@ -251,12 +254,13 @@ def _nav():
     atuacao = (
         col("Art. 62 da CLT", TEMAS + [("/perfis/bancario/", "Bancários")])
         + col("Outros temas", [(t["url"], t["nome"]) for t in OUTROS_TEMAS])
-        + '<a class="drop-all" href="/atuacao/">Ver todas as áreas →</a>'
+        + '<a class="drop-all" href="/atuacao/">Ver todas as áreas</a>'
     )
     perfis = "".join('<a href="/perfis/' + p["slug"] + '/">' + p["nome"] + "</a>" for p in PERFIS)
     perfis += '<a href="/perfis/">Todas as situações</a>'
     escritorio = (
         '<a href="/escritorio/">Quem somos</a>'
+        '<a href="/socios/">Sócios</a>'
         '<a href="/como-funciona/">Como funciona</a>'
         '<a href="/perguntas-frequentes/">Perguntas frequentes</a>'
         '<a href="/contato/">Contato</a>'
@@ -271,7 +275,8 @@ def _nav():
         + item("Atuação", "/atuacao/", atuacao, " duplo")
         + item("Para quem é", "/perfis/", perfis)
         + item("O escritório", "/escritorio/", escritorio)
-        + '<a href="/artigos/">Artigos</a>'
+        + '<a href="/socios/">Sócios</a>'
+        '<a href="/artigos/">Artigos</a>'
         "</nav>"
     )
 
@@ -287,6 +292,7 @@ def _mobile():
         + '<span class="mobile-group">Para quem é</span>' + perfis
         + '<span class="mobile-group">O escritório</span>'
         '<a class="sub" href="/escritorio/">Quem somos</a>'
+        '<a class="sub" href="/socios/">Sócios</a>'
         '<a class="sub" href="/como-funciona/">Como funciona</a>'
         '<a class="sub" href="/artigos/">Artigos</a>'
         '<a class="sub" href="/perguntas-frequentes/">Perguntas frequentes</a>'
@@ -327,7 +333,8 @@ def footer():
         + col("Art. 62 da CLT", TEMAS + [("/perfis/bancario/", "Bancários"), ("/atuacao/", "Todas as áreas")])
         + col("Outros temas", [(t["url"], t["nome"]) for t in OUTROS_TEMAS])
         + col("Para quem é", [("/perfis/" + p["slug"] + "/", p["nome"]) for p in PERFIS])
-        + col("O escritório", [("/escritorio/", "Quem somos"), ("/como-funciona/", "Como funciona"),
+        + col("O escritório", [("/escritorio/", "Quem somos"), ("/socios/", "Sócios"),
+                               ("/como-funciona/", "Como funciona"),
                                ("/artigos/", "Artigos"), ("/perguntas-frequentes/", "Perguntas frequentes"),
                                ("/contato/", "Contato")])
         + col("Atendimento", [("/advogado-trabalhista-sao-paulo/", "São Paulo"),
@@ -341,7 +348,7 @@ def footer():
         + registro
         + '<p class="footer-golpe">O escritório não pede pagamento por PIX ou transferência para liberar valores de processo. '
         '<a href="/aviso-de-golpe/">Veja como se proteger</a>.</p>'
-        '<a class="footer-top" href="#top">Voltar ao topo ↑</a>'
+        '<a class="footer-top" href="#top">Voltar ao topo</a>'
         '<p class="footer-copy">© 2026 PGM Advogados. Todos os direitos reservados.</p>'
         '<p class="footer-legal">' + AVISO_LEGAL + "</p>"
         "</footer>"

@@ -20,10 +20,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import (  # noqa: E402
-    DOMINIO, PERFIS, SITUACOES, TEMAS, OUTROS_TEMAS, ENDERECO_1, ENDERECO_2, TELEFONE, EMAIL,
+    DOMINIO, WHATS, PERFIS, SITUACOES, TEMAS, OUTROS_TEMAS, ENDERECO_1, ENDERECO_2, TELEFONE, EMAIL,
     pagina, page_hero, lei, faq_html, faq_jsonld, breadcrumb_jsonld, aside_cta, aside_links,
     cta_band, perfis_cards, temas_cards, outros_cards, whats_link,
 )
+from visual import pilha, chao, vitrine  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GERADAS = []  # (caminho, prioridade) para o sitemap
@@ -97,58 +98,6 @@ FAQ_CONVERSA = ("Como é a primeira conversa?",
 
 FAQ_HOME = [FAQ_CARGO, FAQ_PJ, FAQ_PRAZO, FAQ_CONVERSA]
 
-TABS = """
-<div class="tabs" id="atuacaoTabs">
-  <div class="tabs-list" role="tablist" aria-label="Áreas de atuação">
-    <button class="tab-trigger is-active" role="tab" id="tab-i" aria-controls="panel-i" aria-selected="true" data-panel="panel-i">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M6 21V9l6-4 6 4v12M10 21v-4h4v4"/></svg>
-      Trabalhador externo
-    </button>
-    <button class="tab-trigger" role="tab" id="tab-ii" aria-controls="panel-ii" aria-selected="false" tabindex="-1" data-panel="panel-ii">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l7 4v6c0 4-3 7-7 10-4-3-7-6-7-10V6l7-4z"/></svg>
-      Cargo de confiança
-    </button>
-    <button class="tab-trigger" role="tab" id="tab-iii" aria-controls="panel-iii" aria-selected="false" tabindex="-1" data-panel="panel-iii">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H4zM2 20h20M9 16v4M15 16v4"/></svg>
-      Home office / Teletrabalho
-    </button>
-  </div>
-  <div class="tabs-panels">
-    <div class="tab-panel is-active" role="tabpanel" id="panel-i" aria-labelledby="tab-i">
-      <span class="panel-inciso">Art. 62, I</span>
-      <h3>Trabalhador externo</h3>
-      <p>Trabalhar fora da sede não significa trabalhar sem controle. Roteiros, aplicativos, metas diárias, check-ins e rastreamento revelam fiscalização da jornada, ainda que indireta — e afastam a exceção legal.</p>
-      <p class="panel-question">Você estava na rua — mas estava realmente livre?</p>
-      <div class="panel-ctas">
-        <a class="btn btn-bordo" href="/contato/?situacao=trabalho-externo">Analisar meu caso</a>
-        <a class="btn btn-outline" href="/trabalho-externo/">Entender o tema</a>
-      </div>
-    </div>
-    <div class="tab-panel" role="tabpanel" id="panel-ii" aria-labelledby="tab-ii" hidden>
-      <span class="panel-inciso">Art. 62, II</span>
-      <h3>Cargo de confiança</h3>
-      <p>O rótulo de "gerente" ou "coordenador" não basta. Verificamos se havia verdadeiros poderes de mando e gestão, gratificação compatível e autonomia real. Quando o cargo de confiança existe apenas no papel, a jornada extraordinária deve ser paga.</p>
-      <p class="panel-question">Seu cargo era de confiança — ou só de responsabilidade?</p>
-      <div class="panel-ctas">
-        <a class="btn btn-bordo" href="/contato/?situacao=cargo-de-confianca">Analisar meu caso</a>
-        <a class="btn btn-outline" href="/cargo-de-confianca/">Entender o tema</a>
-      </div>
-    </div>
-    <div class="tab-panel" role="tabpanel" id="panel-iii" aria-labelledby="tab-iii" hidden>
-      <span class="panel-inciso">Art. 62, III</span>
-      <h3>Home office / Teletrabalho</h3>
-      <p>No home office, o controle muitas vezes é ainda mais preciso: logins, sistemas, mensagens e prazos registram cada hora trabalhada. Desde 2022, só o teletrabalho por produção ou tarefa fica fora do controle de jornada.</p>
-      <p class="panel-question">Se tudo fica registrado, por que a jornada não contaria?</p>
-      <div class="panel-ctas">
-        <a class="btn btn-bordo" href="/contato/?situacao=teletrabalho">Analisar meu caso</a>
-        <a class="btn btn-outline" href="/teletrabalho/">Entender o tema</a>
-      </div>
-    </div>
-  </div>
-</div>
-"""
-
-
 def triagem_html():
     cargos = ["Gerente de loja ou filial", "Coordenador ou supervisor", "Vendedor ou gerente comercial",
               "Promotor ou representante", "Profissional em home office", "Bancário", "Outro cargo"]
@@ -193,111 +142,77 @@ def triagem_html():
     )
 
 
-RASTROS = [
-    ("E-mails e mensagens", "Cobranças e pedidos de retorno fora do horário."),
-    ("Sistemas e logins", "Horários de acesso a sistemas, e-mail e VPN."),
-    ("Aplicativos e rotas", "Check-in, GPS e roteiros definidos pela empresa."),
-    ("Colegas de trabalho", "Quem viveu a mesma rotina sabe como ela era."),
-]
-
 # Artigos mais recentes na página inicial (Liquid, processado pelo Jekyll).
 ARTIGOS_HOME = (
     "{% if site.posts.size > 0 %}"
     '<section class="section section-alt" id="artigos"><div>'
-    '<p class="eyebrow">Artigos</p>'
-    "<h2>Conteúdo sobre os direitos de quem trabalha</h2>"
+    "<h2>Artigos</h2>"
     '<p class="section-lead">Textos curtos sobre jornada, cargos de gestão e outros temas do Direito do Trabalho.</p>'
-    '<div class="perfis-grid">'
+    '<ul class="indice indice-artigos">'
     "{% for post in site.posts limit:3 %}"
-    '<a class="perfil-card artigo-card" href="{{ post.url }}">'
-    '<span class="tag">{{ post.date | date: "%d/%m/%Y" }}</span>'
-    "<h3>{{ post.title | escape }}</h3>"
-    "<p>{{ post.description | escape }}</p>"
-    '<span class="mais">Ler o artigo →</span></a>'
+    '<li><a href="{{ post.url }}">'
+    '<span class="indice-ref">{{ post.date | date: "%d/%m/%Y" }}</span>'
+    '<span class="indice-texto"><h3 class="indice-nome">{{ post.title | escape }}</h3>'
+    '<span class="indice-resumo">{{ post.description | escape }}</span></span></a></li>'
     "{% endfor %}"
-    "</div>"
-    '<a class="section-link" href="/artigos/">Ver todos os artigos →</a>'
+    "</ul>"
+    '<a class="section-link" href="/artigos/">Ver todos os artigos</a>'
     "</div></section>"
     "{% endif %}"
 )
 
 
 def home():
-    rastros = "".join(
-        '<div class="rastro"><span class="num">' + str(i).zfill(2) + "</span><h3>" + t + "</h3><p>" + d + "</p></div>"
-        for i, (t, d) in enumerate(RASTROS, start=1)
-    )
     corpo = (
         '<section class="hero" id="inicio">'
-        '<canvas id="kineticGrid" aria-hidden="true"></canvas>'
-        '<div class="hero-inner">'
-        '<p class="eyebrow eyebrow-light">Advocacia trabalhista · Art. 62 da CLT</p>'
-        "<h1>A jornada de trabalho deixa rastros.<br><em>Nós sabemos onde encontrá-los.</em></h1>"
-        '<p class="hero-sub">Gerentes, coordenadores, vendedores externos e profissionais em home office: o art. 62 '
-        "da CLT só afasta a hora extra quando o cargo é de confiança de verdade ou quando a jornada não pode ser "
-        "controlada.</p>"
-        '<div class="hero-ctas"><a class="btn btn-solid-light" href="/contato/">Enviar meu caso para análise</a>'
-        '<a class="btn btn-ghost-light" href="#triagem-sec">Meu cargo se enquadra?</a></div>'
-        '<p class="hero-hint" aria-hidden="true">Mova o cursor — todo movimento deixa registro.</p>'
+        + chao("chao-home")
+        + '<div class="hero-inner">'
+        '<div class="hero-texto">'
+        '<h1 class="sobe" style="--atraso:.05s">A jornada de trabalho deixa rastros. Nós sabemos onde encontrá-los.</h1>'
+        '<p class="hero-sub sobe" style="--atraso:.15s">Gerentes, coordenadores, vendedores externos e profissionais em '
+        "home office: o art. 62 da CLT só afasta a hora extra quando o cargo é de confiança de verdade ou quando a "
+        "jornada não pode ser controlada.</p>"
+        '<div class="hero-ctas sobe" style="--atraso:.25s">'
+        '<a class="btn btn-bordo" href="/contato/">Enviar meu caso para análise</a>'
+        '<a class="btn btn-outline" href="#triagem-sec">Meu cargo se enquadra?</a></div>'
+        '<ul class="fatos sobe" style="--atraso:.4s">'
+        "<li>" + ANOS + " na área trabalhista</li>"
+        "<li>Só pelo trabalhador</li>"
+        "<li>Foco no art. 62 da CLT</li>"
+        "<li>Presencial em São Paulo ou por vídeo</li>"
+        "</ul>"
         "</div>"
-        '<a class="scroll-cue" href="#credibilidade" aria-label="Rolar para a próxima seção"><span></span>SCROLL</a>'
-        "</section>"
-
-        '<section class="cred" id="credibilidade">'
-        '<div class="cred-item"><h3>' + ANOS + ' na área trabalhista</h3><p>Experiência dedicada ao Direito do Trabalho.</p></div>'
-        '<div class="cred-item"><h3>Só pelo trabalhador</h3><p>O escritório atua no polo do reclamante. Não defende empresas.</p></div>'
-        '<div class="cred-item"><h3>Foco no art. 62 da CLT</h3><p>Cargo de confiança, trabalho externo e teletrabalho.</p></div>'
-        '<div class="cred-item"><h3>São Paulo e videochamada</h3><p>Atendimento presencial em São Paulo e a distância.</p></div>'
+        '<div class="hero-visual entra">' + pilha() + "</div>"
+        "</div>"
         "</section>"
 
         '<section class="section" id="para-quem">'
-        '<p class="eyebrow">Para quem é</p>'
-        "<h2>Cargos que costumam ficar fora do controle de jornada</h2>"
-        '<p class="section-lead">Escolha a situação mais próxima da sua e veja como costuma ser a rotina e por que o '
-        "enquadramento pode falhar.</p>"
-        + perfis_cards()
-        + "</section>"
-
-        '<section class="section section-alt" id="atuacao">'
-        '<div><p class="eyebrow">Nossa atuação</p>'
-        "<h2>Dedicados a uma das teses mais técnicas do Direito do Trabalho</h2>"
-        '<p class="section-lead">O artigo 62 da CLT exclui certos empregados do controle de jornada — trabalhadores '
-        "externos, cargos de confiança e, em certas condições, quem atua em teletrabalho. Mas o enquadramento nessas "
-        "exceções exige realidade, não apenas rótulo. Quando o controle da jornada existe de fato, as horas extras "
-        "são devidas. É exatamente aí que atuamos.</p>"
-        + TABS + "</div></section>"
+        "<h2>Como o art. 62 aparece na rotina</h2>"
+        '<p class="section-lead">Escolha um cargo e veja um exemplo de como a jornada fica registrada, mesmo sem '
+        "cartão de ponto. As páginas de cada situação explicam a regra em detalhe.</p>"
+        + vitrine()
+        + '<a class="section-link" href="/atuacao/">Entender as regras do art. 62</a>'
+        "</section>"
 
         '<section class="section" id="outros-temas">'
-        '<p class="eyebrow">Outros temas</p>'
         "<h2>O que costuma vir junto</h2>"
         '<p class="section-lead">Quem ocupa cargo de gestão ou trabalha com metas raramente enfrenta um problema só. '
         "Estes temas também fazem parte da atuação do escritório.</p>"
         + outros_cards()
-        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação →</a>'
+        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação</a>'
         "</section>"
 
         '<section class="section section-alt" id="triagem-sec">'
-        '<div><p class="eyebrow">Triagem</p>'
-        "<h2>Seu cargo se enquadra?</h2>"
+        "<div><h2>Seu cargo se enquadra?</h2>"
         '<p class="section-lead">Quatro perguntas sobre a sua rotina. Elas não dão um diagnóstico: servem para o '
         "advogado chegar à primeira conversa já sabendo o essencial.</p>"
         + triagem_html()
         + "</div></section>"
 
-        '<section class="section" id="rastros">'
-        '<p class="eyebrow">Onde ficam os rastros</p>'
-        "<h2>A jornada real aparece no dia a dia</h2>"
-        '<p class="section-lead">Mesmo sem cartão de ponto, o horário de trabalho deixa marcas.</p>'
-        '<div class="rastros quatro">' + rastros + "</div>"
-        '<p class="rastros-nota">Quais registros fazem diferença no seu caso é algo que o advogado avalia com você, '
-        "na primeira conversa.</p>"
-        "</section>"
-
-        '<section class="quote"><blockquote>"Onde há controle de jornada, há direito. Nosso trabalho é provar esse '
-        'controle."</blockquote></section>'
+        '<section class="quote"><blockquote><p>Onde há controle de jornada, há direito. Nosso trabalho é provar esse '
+        "controle.</p></blockquote></section>"
 
         '<section class="section section-alt" id="metodo"><div>'
-        '<p class="eyebrow">Método</p>'
         "<h2>Do primeiro contato à decisão final</h2>"
         '<ol class="steps">'
         "<li><h3>Análise do caso</h3><p>Estudo detalhado da relação de trabalho e da documentação.</p></li>"
@@ -305,37 +220,37 @@ def home():
         "<li><h3>Estratégia processual</h3><p>Tese desenhada sob medida para o seu caso.</p></li>"
         "<li><h3>Acompanhamento</h3><p>Você informado, com clareza, em todas as fases.</p></li>"
         "</ol>"
-        '<a class="section-link" href="/como-funciona/">Ver como funciona o atendimento →</a>'
+        '<a class="section-link" href="/como-funciona/">Ver como funciona o atendimento</a>'
         "</div></section>"
 
-        '<section class="section" id="escritorio">'
-        '<p class="eyebrow">O escritório</p>'
+        '<section class="section ambiente-secao" id="escritorio">'
+        '<div class="ambiente" aria-hidden="true"><img src="/img/escritorio/estacoes.jpg" alt="" loading="lazy" '
+        'width="1344" height="756"></div>'
         "<h2>Pessoa, Gomes e Moura Advogados</h2>"
         '<p class="section-lead">São ' + ANOS + " de experiência na advocacia trabalhista, com análise minuciosa da "
         "prova e uma estratégia construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
-        '<a class="section-link" href="/escritorio/">Conhecer o escritório →</a>'
+        + (socios_mini() if EQUIPE else "")
+        + '<a class="section-link" href="/escritorio/">Conhecer o escritório</a>'
         "</section>"
 
         + ARTIGOS_HOME +
 
         '<section class="section" id="duvidas">'
-        '<p class="eyebrow">Dúvidas</p>'
         "<h2>Perguntas frequentes</h2>"
         + faq_html(FAQ_HOME, titulo=None)
-        + '<a class="section-link" href="/perguntas-frequentes/">Ver todas as perguntas →</a>'
+        + '<a class="section-link" href="/perguntas-frequentes/">Ver todas as perguntas</a>'
         "</section>"
 
         '<section class="contato" id="contato">'
-        '<p class="eyebrow eyebrow-light">Fale conosco</p>'
-        "<h2>Seu caso merece uma análise à altura.</h2>"
-        '<p class="contato-sub">Conte como era a sua rotina. Um advogado do escritório responde para marcar a conversa.</p>'
+        "<h2>Conte como era a sua rotina.</h2>"
+        '<p class="contato-sub">Um advogado do escritório responde para marcar a conversa.</p>'
         '<div class="hero-ctas"><a class="btn btn-solid-light btn-lg" href="/contato/">Enviar meu caso para análise</a>'
         '<a class="btn btn-ghost-light btn-lg" href="' + whats_link() + '" target="_blank" rel="noopener">Falar pelo WhatsApp</a></div>'
-        '<ul class="contato-list">'
-        '<li><span class="contato-label">E-mail</span><a href="mailto:' + EMAIL + '">' + EMAIL + "</a></li>"
-        '<li><span class="contato-label">Telefone / WhatsApp</span><a href="tel:+5511988292796">' + TELEFONE + "</a></li>"
-        '<li><span class="contato-label">Endereço</span><address>' + ENDERECO_1 + "<br>" + ENDERECO_2 + "</address></li>"
-        "</ul></section>"
+        '<dl class="contato-list">'
+        "<div><dt>E-mail</dt><dd><a href=\"mailto:" + EMAIL + "\">" + EMAIL + "</a></dd></div>"
+        "<div><dt>Telefone e WhatsApp</dt><dd><a href=\"tel:+5511988292796\">" + TELEFONE + "</a></dd></div>"
+        "<div><dt>Endereço</dt><dd>" + ENDERECO_1 + "<br>" + ENDERECO_2 + "</dd></div>"
+        "</dl></section>"
     )
     html = pagina(
         "/",
@@ -354,24 +269,72 @@ def home():
 # ════════════════════════════════════════════════════════════════════════════
 
 EQUIPE = [
-    # nome, OAB, título exibido, iniciais, linha extra (formação — preencher quando informada)
-    # ("Lauro Moura Luiz Junior", "OAB/SP 538.842", "Advogado", "LM", ""),       # retirado em 09/12/2026
-    # ("Beatriz Fernanda Moura Luz", "OAB/SP 422.939", "Advogada", "BM", ""),    # retirada em 09/12/2026
-    # ("Lucas Pessoa Rodrigues", "OAB/SP 537.988", "Advogado", "LP", ""),        # retirado em 09/12/2026
+    # Para incluir alguém: foto 4:5 em img/socios/ e os dados abaixo. "bio" e "formacao" aparecem quando
+    # preenchidas. "whats" e "email" individuais são opcionais: sem eles, o botão usa o WhatsApp do escritório
+    # com uma mensagem já dizendo com quem a pessoa quer falar.
+    {"nome": "Beatriz Fernanda Moura Luz", "curto": "Beatriz", "tratamento": "a Dra. Beatriz", "slug": "beatriz",
+     "papel": "Sócia", "oab": "OAB/SP 422.939", "foto": "/img/socios/beatriz-fernanda-moura-luz.jpg",
+     "bio": "", "formacao": "", "whats": "", "email": ""},
+    {"nome": "Lucas Pessoa Rodrigues", "curto": "Lucas", "tratamento": "o Dr. Lucas", "slug": "lucas",
+     "papel": "Sócio", "oab": "OAB/SP 537.988", "foto": "/img/socios/lucas-pessoa-rodrigues.jpg",
+     "bio": "", "formacao": "", "whats": "", "email": ""},
+    # Lauro Moura Luiz Junior (OAB/SP 538.842): fora do site por enquanto (09/12/2026)
 ]
 
 
-def equipe_cards():
+def socio_whats(p):
+    from urllib.parse import quote
+    numero = p["whats"] or WHATS
+    texto = "Olá, vim do site do PGM e gostaria de falar com " + p["tratamento"] + "."
+    return "https://wa.me/" + numero + "?text=" + quote(texto)
+
+
+def socios_mini():
+    itens = "".join(
+        '<li><a href="/socios/#' + p["slug"] + '"><img src="' + p["foto"] + '" alt="" loading="lazy" width="64" '
+        'height="64"><span><strong>' + p["nome"] + "</strong><span>" + p["papel"] + ", " + p["oab"]
+        + "</span></span></a></li>" for p in EQUIPE
+    )
+    return '<ul class="socios-mini">' + itens + "</ul>"
+
+
+def socios_jsonld():
+    return [{
+        "@context": "https://schema.org", "@type": "Person", "name": p["nome"], "jobTitle": p["papel"],
+        "identifier": p["oab"], "image": DOMINIO + p["foto"], "url": DOMINIO + "/socios/#" + p["slug"],
+        "worksFor": {"@id": DOMINIO + "/#escritorio"},
+    } for p in EQUIPE]
+
+
+def socios():
+    crumbs = [INICIO, ("Sócios", "/socios/")]
     cards = ""
-    for nome, oab, titulo, ini, extra in EQUIPE:
+    for p in EQUIPE:
         cards += (
-            '<div class="membro"><div class="iniciais" aria-hidden="true">' + ini + "</div>"
-            "<h3>" + nome + "</h3>"
-            '<p class="oab">' + titulo + " · " + oab + "</p>"
-            + ("<p>" + extra + "</p>" if extra else "")
-            + "</div>"
+            '<article class="socio" id="' + p["slug"] + '">'
+            '<img class="socio-foto" src="' + p["foto"] + '" alt="Foto de ' + p["nome"] + '" loading="lazy" '
+            'width="720" height="900">'
+            '<h2 class="socio-nome">' + p["nome"] + "</h2>"
+            '<p class="socio-oab">' + p["papel"] + ", " + p["oab"] + "</p>"
+            + ('<p class="socio-bio">' + p["formacao"] + "</p>" if p["formacao"] else "")
+            + ('<p class="socio-bio">' + p["bio"] + "</p>" if p["bio"] else "")
+            + '<div class="socio-acoes">'
+            '<a class="btn btn-bordo" href="' + socio_whats(p) + '" target="_blank" rel="noopener">Falar com '
+            + ("a " if p["papel"] == "Sócia" else "o ") + p["curto"] + "</a>"
+            + ('<a class="btn btn-outline" href="mailto:' + p["email"] + '">E-mail</a>' if p["email"] else "")
+            + "</div></article>"
         )
-    return '<div class="equipe-grid">' + cards + "</div>"
+    corpo = (
+        page_hero(crumbs, "Sócios", "Sócios",
+                  "Os advogados que conduzem os casos do escritório. Escolha com quem quer falar: a mensagem já sai "
+                  "com o nome de quem vai atender você.")
+        + '<section class="section"><div class="socios-grid">' + cards + "</div></section>"
+        + cta_band()
+    )
+    salvar("/socios/", pagina("/socios/", "Sócios | PGM Advogados",
+                              "Conheça os sócios do PGM Advogados, com o registro na OAB de cada um, e fale direto "
+                              "com quem vai atender você.",
+                              corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)] + socios_jsonld()), "0.7")
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -385,12 +348,12 @@ def atuacao_hub():
                   "O foco do escritório são as exceções do art. 62 da CLT. Na prática, quem ocupa cargo de gestão ou "
                   "trabalha com metas costuma enfrentar outros problemas junto — e eles também são analisados.",
                   situacao="")
-        + '<section class="section"><p class="eyebrow">Foco do escritório</p><h2>Art. 62 da CLT</h2>'
+        + '<section class="section"><h2>Art. 62 da CLT</h2>'
         '<p class="section-lead">Quando a empresa diz que o seu cargo não tem controle de jornada.</p>'
         + temas_cards(nivel="h3")
         + '<p class="section-lead">Bancários têm regras próprias: veja a página sobre '
         '<a href="/perfis/bancario/">gerente e cargo de confiança bancário</a>.</p></section>'
-        '<section class="section section-alt" id="outros-temas"><div><p class="eyebrow">Outros temas</p>'
+        '<section class="section section-alt" id="outros-temas"><div>'
         "<h2>O que costuma vir junto</h2>"
         '<p class="section-lead">Contratos, salário, metas e saúde: situações comuns na rotina de quem ocupa cargo '
         "de gestão.</p>"
@@ -1054,19 +1017,17 @@ def como_funciona():
 
 def escritorio():
     crumbs = [INICIO, ("O escritório", "/escritorio/")]
-    pessoas = [{
-        "@context": "https://schema.org", "@type": "Person", "name": nome, "jobTitle": titulo,
-        "identifier": oab, "worksFor": {"@id": DOMINIO + "/#escritorio"},
-    } for nome, oab, titulo, _, _ in EQUIPE]
     secao_equipe = ""
     if EQUIPE:
         secao_equipe = (
-            '<section class="section section-alt"><div><p class="eyebrow">Equipe</p><h2>Quem conduz o seu caso</h2>'
-            + equipe_cards() + "</div></section>"
+            '<section class="section section-alt"><div><h2>Sócios</h2>'
+            '<p class="section-lead">Quem conduz os casos do escritório.</p>'
+            + socios_mini() + '<a class="section-link" href="/socios/">Ver os sócios</a></div></section>'
         )
     corpo = (
         page_hero(crumbs, "O escritório", "Pessoa, Gomes e Moura Advogados",
-                  "Advocacia trabalhista pelo trabalhador, com foco nas exceções do art. 62 da CLT.", situacao="")
+                  "Advocacia trabalhista pelo trabalhador, com foco nas exceções do art. 62 da CLT.", situacao="",
+                  foto="/img/escritorio/sala-de-reuniao.jpg")
         + '<section class="section"><div class="sobre-grid"><div class="sobre-text">'
         "<p>São " + ANOS + " de experiência na área trabalhista. O trabalho combina análise minuciosa da prova e uma "
         "estratégia processual construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
@@ -1084,19 +1045,19 @@ def escritorio():
         "<li><h3>Proximidade</h3><p>Comunicação direta, honesta e sem juridiquês.</p></li>"
         "</ul></div></section>"
         + secao_equipe
-        + '<section class="section section-alt"><div><p class="eyebrow">Onde estamos</p>'
+        + '<section class="section"><div>'
         "<h2>Atendimento em São Paulo e a distância</h2>"
         '<p class="section-lead">Atendimento presencial em São Paulo, com hora marcada, e por videochamada para quem '
         "está em outras cidades. Endereço: " + ENDERECO_1 + " · " + ENDERECO_2 + ".</p>"
         '<a class="section-link" href="https://www.google.com/maps/search/?api=1&query=Alameda+Andr%C3%B4meda+885+Alphaville+Barueri" '
-        'target="_blank" rel="noopener">Abrir no mapa →</a></div></section>'
+        'target="_blank" rel="noopener">Abrir no mapa</a></div></section>'
         + cta_band()
     )
     salvar("/escritorio/", pagina("/escritorio/", "O escritório | PGM Advogados",
                                   "Pessoa, Gomes e Moura Advogados: " + ANOS + " de experiência na área trabalhista, "
                                   "pelo trabalhador, com foco no art. 62 da CLT. Atendimento em São Paulo e por "
                                   "videochamada.",
-                                  corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)] + pessoas), "0.7")
+                                  corpo, jsonld_extra=[breadcrumb_jsonld(crumbs)] + socios_jsonld()), "0.7")
 
 
 FAQ_COMPLETO = [
@@ -1170,7 +1131,8 @@ def contato():
     )
     corpo = (
         page_hero(crumbs, "Fale conosco", "Fale com o escritório",
-                  "Conte um pouco da sua rotina. Um advogado do escritório responde para marcar a conversa.")
+                  "Conte um pouco da sua rotina. Um advogado do escritório responde para marcar a conversa.",
+                  foto="/img/escritorio/recepcao.jpg")
         + '<div class="page-body"><div>' + form + "</div>"
         '<aside class="aside">'
         '<div class="aside-card"><h2>Canais oficiais</h2><ul>'
@@ -1309,7 +1271,7 @@ def pagina_404():
         page_hero([INICIO, ("Página não encontrada", "/404.html")], "Erro 404", "Esta página não existe",
                   "O endereço pode ter mudado. Escolha um dos caminhos abaixo.")
         + '<section class="section">' + perfis_cards()
-        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação →</a></section>'
+        + '<a class="section-link" href="/atuacao/">Ver todas as áreas de atuação</a></section>'
     )
     salvar("/404.html", pagina("/404.html", "Página não encontrada | PGM Advogados",
                                "A página procurada não existe no site do PGM Advogados.", corpo, indexar=False),
@@ -1324,8 +1286,8 @@ def blog_layout():
     """Gera _layouts/artigo.html. Os artigos em _posts/*.md usam este layout (definido em _config.yml)."""
     crumbs = [INICIO, ("Artigos", "/artigos/"), ("{{ page.title | escape }}", "{{ page.url }}")]
     meta = ('<p class="artigo-meta">Publicado em {{ page.date | date: "%d/%m/%Y" }}'
-            "{% if page.atualizado %} · atualizado em {{ page.atualizado | date: \"%d/%m/%Y\" }}{% endif %}"
-            ' · {{ page.autor | default: "Equipe PGM Advogados" }}</p>')
+            "{% if page.atualizado %}, atualizado em {{ page.atualizado | date: \"%d/%m/%Y\" }}{% endif %}"
+            ', por {{ page.autor | default: "Equipe PGM Advogados" }}</p>')
     situacao_href = '/contato/{% if page.tema %}?situacao={{ page.tema }}{% endif %}'
     aside = (
         '<aside class="aside">'
@@ -1377,15 +1339,14 @@ def artigos_index():
     crumbs = [INICIO, ("Artigos", "/artigos/")]
     lista = (
         "{% if site.posts.size > 0 %}"
-        '<div class="perfis-grid">'
+        '<ul class="indice indice-artigos">'
         "{% for post in site.posts %}"
-        '<a class="perfil-card artigo-card" href="{{ post.url }}">'
-        '<span class="tag">{{ post.date | date: "%d/%m/%Y" }}</span>'
-        "<h2>{{ post.title | escape }}</h2>"
-        "<p>{{ post.description | escape }}</p>"
-        '<span class="mais">Ler o artigo →</span></a>'
+        '<li><a href="{{ post.url }}">'
+        '<span class="indice-ref">{{ post.date | date: "%d/%m/%Y" }}</span>'
+        '<span class="indice-texto"><h2 class="indice-nome">{{ post.title | escape }}</h2>'
+        '<span class="indice-resumo">{{ post.description | escape }}</span></span></a></li>'
         "{% endfor %}"
-        "</div>"
+        "</ul>"
         "{% else %}"
         '<p class="section-lead">Os primeiros artigos estão a caminho.</p>'
         "{% endif %}"
@@ -1436,6 +1397,7 @@ if __name__ == "__main__":
     perfis()
     como_funciona()
     escritorio()
+    socios()
     perguntas_frequentes()
     contato()
     locais()
