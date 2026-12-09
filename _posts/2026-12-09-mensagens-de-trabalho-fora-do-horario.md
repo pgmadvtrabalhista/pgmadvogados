@@ -1,7 +1,7 @@
 ---
 title: "Mensagens de trabalho fora do horário: quando contam?"
 description: "WhatsApp do chefe à noite, e-mails no fim de semana, celular ligado nas férias. Entenda quando a disponibilidade fora do expediente pode ter reflexos trabalhistas."
-date: 2026-12-09 09:00:00 -0300
+date: 2026-05-19 09:30:00 -0300
 tema: teletrabalho
 ---
 

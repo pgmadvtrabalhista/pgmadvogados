@@ -9,7 +9,7 @@ import json
 from html import escape
 
 DOMINIO = "https://pgmadvogados.com.br"
-VERSAO = "20261209c"  # muda a cada publicação para o navegador não usar CSS/JS antigos
+VERSAO = "20261209d"  # muda a cada publicação para o navegador não usar CSS/JS antigos
 WHATS = "5511988292796"
 TELEFONE = "(11) 98829-2796"
 EMAIL = "pgmadvtrabalhista@gmail.com"
@@ -37,6 +37,8 @@ TEMAS_RESUMO = {
 OUTROS_TEMAS = [
     {"url": "/pejotizacao/", "nome": "Pejotização", "tag": "Arts. 3º e 9º da CLT",
      "resumo": "Contratado como PJ, mas com chefe, horário e exclusividade."},
+    {"url": "/financiario-e-bancario/", "nome": "Financiário e bancário", "tag": "Súmula 55 do TST",
+     "resumo": "Financeiras e empresas ligadas a bancos podem seguir a jornada de 6 horas."},
     {"url": "/equiparacao-salarial/", "nome": "Equiparação salarial", "tag": "Art. 461 da CLT",
      "resumo": "Mesmo trabalho, mesma empresa, salários diferentes."},
     {"url": "/acumulo-e-desvio-de-funcao/", "nome": "Acúmulo e desvio de função", "tag": "Remuneração",
@@ -74,6 +76,7 @@ SITUACOES = [
     ("teletrabalho", "Home office ou teletrabalho (art. 62, III)"),
     ("bancario", "Bancário: gerente ou cargo de confiança"),
     ("pejotizacao", "Contratado como PJ (pejotização)"),
+    ("financiario-e-bancario", "Financiário ou enquadramento como bancário"),
     ("equiparacao-salarial", "Equiparação salarial"),
     ("acumulo-e-desvio-de-funcao", "Acúmulo ou desvio de função"),
     ("assedio-moral", "Assédio moral ou metas abusivas"),
@@ -167,7 +170,7 @@ def page_hero(crumbs, eyebrow, h1, lead, situacao=None, cta2=None, extra="", fot
             ctas += '<a class="btn btn-outline" href="' + cta2[1] + '">' + cta2[0] + "</a>"
         ctas += "</div>"
     # A etiqueta acima do título só aparece quando informa algo: a referência legal do tema.
-    ref = '<p class="referencia">' + eyebrow + "</p>" if eyebrow and eyebrow.startswith(("Art", "Súmula")) else ""
+    ref = '<p class="referencia">' + eyebrow + "</p>" if eyebrow and eyebrow.startswith(("Art.", "Arts.", "Súmula")) else ""
     return (
         '<section class="page-hero' + (" com-foto" if foto else "") + '">' + chao("chao-pagina")
         + ('<div class="page-hero-foto" aria-hidden="true"><img src="' + foto + '" alt="" width="1344" height="756">'

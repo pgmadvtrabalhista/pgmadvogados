@@ -1,7 +1,8 @@
 ---
 title: "Contratado como PJ, tratado como empregado: o que é pejotização"
 description: "Quando a empresa contrata por CNPJ, mas cobra horário e dá ordens, a relação pode ser de emprego. Entenda o que diz a CLT e o que o STF está discutindo."
-date: 2026-12-09 09:00:00 -0300
+date: 2026-08-11 09:00:00 -0300
+atualizado: 2026-12-09
 tema: pejotizacao
 ---
 

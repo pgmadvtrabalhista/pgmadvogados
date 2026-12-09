@@ -162,27 +162,54 @@ ARTIGOS_HOME = (
 )
 
 
+def retratos():
+    itens = "".join(
+        '<li class="retrato"><a href="/socios/#' + p["slug"] + '">'
+        '<img src="' + p["foto"] + '" alt="Foto de ' + p["nome"] + '" width="720" height="900">'
+        '<span class="retrato-nome">' + p["nome"] + "</span>"
+        '<span class="retrato-oab">' + p["papel"] + ", " + p["oab"] + "</span></a></li>"
+        for p in EQUIPE
+    )
+    return '<ul class="retratos sobe" style="--atraso:.2s">' + itens + "</ul>"
+
+
 def home():
     corpo = (
-        '<section class="hero" id="inicio">'
-        + chao("chao-home")
-        + '<div class="hero-inner">'
-        '<div class="hero-texto">'
-        '<h1 class="sobe" style="--atraso:.05s">A jornada de trabalho deixa rastros. Nós sabemos onde encontrá-los.</h1>'
-        '<p class="hero-sub sobe" style="--atraso:.15s">Gerentes, coordenadores, vendedores externos e profissionais em '
-        "home office: o art. 62 da CLT só afasta a hora extra quando o cargo é de confiança de verdade ou quando a "
-        "jornada não pode ser controlada.</p>"
-        '<div class="hero-ctas sobe" style="--atraso:.25s">'
+        '<section class="abertura" id="inicio">'
+        '<div class="abertura-fundo" aria-hidden="true"><img src="/img/escritorio/recepcao.jpg" alt="" '
+        'width="1344" height="756"></div>'
+        '<div class="abertura-inner">'
+        '<div class="abertura-texto">'
+        '<h1 class="sobe" style="--atraso:.05s">Pessoa, Gomes e Moura Advogados</h1>'
+        '<p class="abertura-sub sobe" style="--atraso:.12s">Advocacia trabalhista pelo trabalhador, com foco nas '
+        "exceções do art. 62 da CLT. Atendimento presencial em São Paulo e por videochamada.</p>"
+        '<div class="hero-ctas sobe" style="--atraso:.2s">'
         '<a class="btn btn-bordo" href="/contato/">Enviar meu caso para análise</a>'
-        '<a class="btn btn-outline" href="#triagem-sec">Meu cargo se enquadra?</a></div>'
-        '<ul class="fatos sobe" style="--atraso:.4s">'
+        '<a class="btn btn-outline" href="/socios/">Conhecer os sócios</a></div>'
+        '<ul class="fatos sobe" style="--atraso:.3s">'
         "<li>" + ANOS + " na área trabalhista</li>"
         "<li>Só pelo trabalhador</li>"
         "<li>Foco no art. 62 da CLT</li>"
         "<li>Presencial em São Paulo ou por vídeo</li>"
         "</ul>"
         "</div>"
-        '<div class="hero-visual entra">' + pilha() + "</div>"
+        + (retratos() if EQUIPE else "")
+        + "</div>"
+        "</section>"
+
+        '<section class="hero" id="rastros">'
+        + chao("chao-home")
+        + '<div class="hero-inner">'
+        '<div class="hero-texto">'
+        '<h2 class="hero-titulo">A jornada de trabalho deixa rastros. Nós sabemos onde encontrá-los.</h2>'
+        '<p class="hero-sub">Gerentes, coordenadores, vendedores externos e profissionais em home office: o art. 62 '
+        "da CLT só afasta a hora extra quando o cargo é de confiança de verdade ou quando a jornada não pode ser "
+        "controlada.</p>"
+        '<div class="hero-ctas">'
+        '<a class="btn btn-bordo" href="#triagem-sec">Meu cargo se enquadra?</a>'
+        '<a class="btn btn-outline" href="/atuacao/">Ver as áreas de atuação</a></div>'
+        "</div>"
+        '<div class="hero-visual">' + pilha() + "</div>"
         "</div>"
         "</section>"
 
@@ -223,16 +250,6 @@ def home():
         '<a class="section-link" href="/como-funciona/">Ver como funciona o atendimento</a>'
         "</div></section>"
 
-        '<section class="section ambiente-secao" id="escritorio">'
-        '<div class="ambiente" aria-hidden="true"><img src="/img/escritorio/estacoes.jpg" alt="" loading="lazy" '
-        'width="1344" height="756"></div>'
-        "<h2>Pessoa, Gomes e Moura Advogados</h2>"
-        '<p class="section-lead">São ' + ANOS + " de experiência na advocacia trabalhista, com análise minuciosa da "
-        "prova e uma estratégia construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"
-        + (socios_mini() if EQUIPE else "")
-        + '<a class="section-link" href="/escritorio/">Conhecer o escritório</a>'
-        "</section>"
-
         + ARTIGOS_HOME +
 
         '<section class="section" id="duvidas">'
@@ -272,10 +289,10 @@ EQUIPE = [
     # Para incluir alguém: foto 4:5 em img/socios/ e os dados abaixo. "bio" e "formacao" aparecem quando
     # preenchidas. "whats" e "email" individuais são opcionais: sem eles, o botão usa o WhatsApp do escritório
     # com uma mensagem já dizendo com quem a pessoa quer falar.
-    {"nome": "Beatriz Fernanda Moura Luz", "curto": "Beatriz", "tratamento": "a Dra. Beatriz", "slug": "beatriz",
+    {"nome": "Beatriz F. de Moura Luz", "curto": "Beatriz", "tratamento": "a Dra. Beatriz", "slug": "beatriz",
      "papel": "Sócia", "oab": "OAB/SP 422.939", "foto": "/img/socios/beatriz-fernanda-moura-luz.jpg",
      "bio": "", "formacao": "", "whats": "", "email": ""},
-    {"nome": "Lucas Pessoa Rodrigues", "curto": "Lucas", "tratamento": "o Dr. Lucas", "slug": "lucas",
+    {"nome": "Lucas G. Pessoa Rodrigues", "curto": "Lucas", "tratamento": "o Dr. Lucas", "slug": "lucas",
      "papel": "Sócio", "oab": "OAB/SP 537.988", "foto": "/img/socios/lucas-pessoa-rodrigues.jpg",
      "bio": "", "formacao": "", "whats": "", "email": ""},
     # Lauro Moura Luiz Junior (OAB/SP 538.842): fora do site por enquanto (09/12/2026)
@@ -312,8 +329,8 @@ def socios():
     for p in EQUIPE:
         cards += (
             '<article class="socio" id="' + p["slug"] + '">'
-            '<img class="socio-foto" src="' + p["foto"] + '" alt="Foto de ' + p["nome"] + '" loading="lazy" '
-            'width="720" height="900">'
+            '<img class="socio-foto" src="' + p["foto"] + '" alt="Foto de ' + p["nome"] + '" width="720" height="900">'
+            '<div class="socio-info">'
             '<h2 class="socio-nome">' + p["nome"] + "</h2>"
             '<p class="socio-oab">' + p["papel"] + ", " + p["oab"] + "</p>"
             + ('<p class="socio-bio">' + p["formacao"] + "</p>" if p["formacao"] else "")
@@ -322,13 +339,13 @@ def socios():
             '<a class="btn btn-bordo" href="' + socio_whats(p) + '" target="_blank" rel="noopener">Falar com '
             + ("a " if p["papel"] == "Sócia" else "o ") + p["curto"] + "</a>"
             + ('<a class="btn btn-outline" href="mailto:' + p["email"] + '">E-mail</a>' if p["email"] else "")
-            + "</div></article>"
+            + "</div></div></article>"
         )
     corpo = (
         page_hero(crumbs, "Sócios", "Sócios",
                   "Os advogados que conduzem os casos do escritório. Escolha com quem quer falar: a mensagem já sai "
                   "com o nome de quem vai atender você.")
-        + '<section class="section"><div class="socios-grid">' + cards + "</div></section>"
+        + '<section class="section socios-secao"><div class="socios-grid">' + cards + "</div></section>"
         + cta_band()
     )
     salvar("/socios/", pagina("/socios/", "Sócios | PGM Advogados",
@@ -564,6 +581,44 @@ def outros_temas():
         [("/cargo-de-confianca/", "Cargo de confiança"), ("/trabalho-externo/", "Trabalho externo")],
         [outro("/rescisao-indireta/"), outro("/plr-bonus-e-comissoes/"), ("/perfis/representante-e-promotor/",
                                                                           "Promotor e representante em rota")],
+    )
+
+    # Financiário e bancário ─────────────────────────────────────────────────
+    pagina_outro(
+        "/financiario-e-bancario/",
+        "Financiário e enquadramento como bancário: jornada de 6 horas | PGM Advogados",
+        "Quem trabalha em financeira ou em empresa ligada a um banco pode ter direito às regras dos bancários, como a "
+        "jornada de seis horas. Veja o que dizem a CLT e o TST.",
+        "Financiário e enquadramento como bancário",
+        "Quem trabalha em financeira, empresa de crédito ou empresa do grupo de um banco pode ter direito às mesmas "
+        "regras dos bancários, como a jornada de seis horas.",
+        "<h2>O que diz a jurisprudência</h2>"
+        + lei("As empresas de crédito, financiamento ou investimento, também denominadas financeiras, equiparam-se aos "
+              "estabelecimentos bancários para os efeitos do art. 224 da CLT.", "Súmula 55 do TST")
+        + "<p>O art. 224 da CLT fixa a jornada do bancário em seis horas por dia. Quando o empregado de uma financeira "
+        "cumpre oito horas sem exercer cargo de confiança, a 7ª e a 8ª horas podem ser discutidas como extras. "
+        "O enquadramento também pode trazer os direitos das normas coletivas da categoria.</p>"
+        "<h2>Situações comuns</h2>"
+        + ul(["empregado de financeira contratado com jornada de oito horas;",
+              "empresa do mesmo grupo de um banco que presta serviços típicos de banco — a Súmula 239 do TST trata, "
+              "por exemplo, das empresas de processamento de dados;",
+              "vendas de crédito e financiamento com metas e sistemas do próprio banco;",
+              "“analista” ou “consultor” que, na prática, faz o trabalho de um bancário."])
+        + "<p>Nem toda empresa ligada ao setor financeiro gera o enquadramento. Cooperativas de crédito, por exemplo, "
+        "não se equiparam aos bancos (OJ 379 da SDI-1 do TST), e o trabalho em correspondentes bancários depende "
+        "muito de como a relação funcionava.</p>"
+        "<h2>Relação com o art. 62</h2>"
+        "<p>Gerentes de financeiras e de empresas do grupo costumam ser tratados como cargo de confiança. A regra é a "
+        'mesma dos bancos: o que vale são as atribuições reais. Veja a página sobre <a href="/perfis/bancario/">'
+        "gerente e cargo de confiança bancário</a>.</p>"
+        + fecho(),
+        [("Trabalho em uma financeira. Minha jornada é de seis horas?",
+          "Pela Súmula 55 do TST, as financeiras se equiparam aos bancos para a jornada do art. 224 da CLT. Cargos de "
+          "confiança têm regra própria, e cada contrato precisa ser analisado."),
+         ("Trabalho em correspondente bancário. Sou bancário?",
+          "Nem sempre. Depende de quem era o empregador, das atividades e da relação com o banco.")],
+        [("/perfis/bancario/", "Gerente e cargo de confiança bancário"), ("/cargo-de-confianca/", "Cargo de confiança")],
+        [outro("/plr-bonus-e-comissoes/"), outro("/equiparacao-salarial/"), outro("/assedio-moral/")],
     )
 
     # Equiparação salarial ─────────────────────────────────────────────────────
@@ -1027,7 +1082,7 @@ def escritorio():
     corpo = (
         page_hero(crumbs, "O escritório", "Pessoa, Gomes e Moura Advogados",
                   "Advocacia trabalhista pelo trabalhador, com foco nas exceções do art. 62 da CLT.", situacao="",
-                  foto="/img/escritorio/sala-de-reuniao.jpg")
+                  foto="/img/escritorio/estacoes.jpg")
         + '<section class="section"><div class="sobre-grid"><div class="sobre-text">'
         "<p>São " + ANOS + " de experiência na área trabalhista. O trabalho combina análise minuciosa da prova e uma "
         "estratégia processual construída caso a caso — porque nenhuma jornada de trabalho é igual à outra.</p>"

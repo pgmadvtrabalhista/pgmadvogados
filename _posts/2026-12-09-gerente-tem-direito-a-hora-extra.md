@@ -1,7 +1,7 @@
 ---
 title: "Gerente tem direito a hora extra? O que diz o art. 62 da CLT"
 description: "O cargo de gerente não afasta, sozinho, o direito à hora extra. Entenda os dois requisitos da lei e por que a rotina pesa mais do que o nome do cargo."
-date: 2026-12-09 09:00:00 -0300
+date: 2026-02-24 10:00:00 -0300
 tema: cargo-de-confianca
 ---
 
