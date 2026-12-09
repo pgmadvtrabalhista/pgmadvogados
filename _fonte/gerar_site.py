@@ -98,6 +98,11 @@ FAQ_CONVERSA = ("Como é a primeira conversa?",
 
 FAQ_HOME = [FAQ_CARGO, FAQ_PJ, FAQ_PRAZO, FAQ_CONVERSA]
 
+def chip(nome, valor, rotulo, extra=""):
+    return ('<label class="chip"><input type="radio" name="' + nome + '" value="' + valor + '"' + extra + ">"
+            "<span>" + rotulo + "</span></label>")
+
+
 def triagem_html():
     cargos = ["Gerente de loja ou filial", "Coordenador ou supervisor", "Vendedor ou gerente comercial",
               "Promotor ou representante", "Profissional em home office", "Bancário", "Outro cargo"]
@@ -111,25 +116,23 @@ def triagem_html():
         ("A empresa sabia onde você estava ao longo do dia?",
          "Aplicativo com check-in, rota definida, GPS, login em sistema."),
     ]
-    opts = "".join('<option value="' + c + '">' + c + "</option>" for c in cargos)
     fs = ""
     for i, (q, hint) in enumerate(perguntas, start=1):
         fs += (
-            '<fieldset data-pergunta="' + q + '"><legend>' + str(i) + ". " + q + "</legend>"
+            '<fieldset class="form-bloco" data-pergunta="' + q + '">'
+            '<legend><span class="form-num">' + str(i + 1) + "</span>" + q + "</legend>"
             '<p class="hint">' + hint + "</p>"
-            '<div class="opcoes">'
-            '<label><input type="radio" name="p' + str(i) + '" value="Sim"> Sim</label>'
-            '<label><input type="radio" name="p' + str(i) + '" value="Não"> Não</label>'
-            '<label><input type="radio" name="p' + str(i) + '" value="Às vezes"> Às vezes</label>'
-            "</div></fieldset>"
+            '<div class="chips">' + "".join(chip("p" + str(i), r, r) for r in ("Sim", "Não", "Às vezes")) + "</div>"
+            "</fieldset>"
         )
     return (
-        '<form class="triagem" id="triagem" novalidate>'
-        '<fieldset><legend>Qual era o seu cargo?</legend><p class="hint">Escolha o mais próximo.</p>'
-        '<select name="cargo" aria-label="Cargo"><option value="">Selecione</option>' + opts + "</select></fieldset>"
+        '<form class="form triagem" id="triagem" novalidate>'
+        '<fieldset class="form-bloco"><legend><span class="form-num">1</span>Qual era o seu cargo?</legend>'
+        '<p class="hint">Escolha o mais próximo.</p>'
+        '<div class="chips">' + "".join(chip("cargo", c, c) for c in cargos) + "</div></fieldset>"
         + fs
-        + '<div class="triagem-acoes"><button class="btn btn-bordo" type="submit">Ver o próximo passo</button>'
-        '<p class="form-erro" id="triagemErro" hidden>Responda todas as perguntas para continuar.</p></div>'
+        + '<div class="form-fim"><div class="acoes"><button class="btn btn-bordo" type="submit">Ver o próximo passo</button></div>'
+        '<p class="form-erro" id="triagemErro" hidden>Responda todas as perguntas para continuar.</p>'
         '<div class="triagem-resultado" id="triagemResultado" hidden role="status">'
         "<p><strong>Obrigado pelas respostas.</strong> Elas ajudam o advogado a entender a sua rotina, mas não "
         "decidem nada sozinhas: o enquadramento depende dos detalhes de cada caso. Envie as respostas e um "
@@ -137,7 +140,7 @@ def triagem_html():
         '<a class="btn btn-bordo" id="triagemEnviar" href="#" target="_blank" rel="noopener">Enviar respostas pelo WhatsApp</a>'
         "</div>"
         '<p class="aviso-form">As respostas não ficam guardadas no site: elas só saem daqui se você tocar em enviar. '
-        'Veja a <a href="/privacidade/">política de privacidade</a>.</p>'
+        'Veja a <a href="/privacidade/">política de privacidade</a>.</p></div>'
         "</form>"
     )
 
@@ -167,7 +170,9 @@ def retratos():
         '<li class="retrato"><a href="/socios/#' + p["slug"] + '">'
         '<img src="' + p["foto"] + '" alt="Foto de ' + p["nome"] + '" width="720" height="900">'
         '<span class="retrato-nome">' + p["nome"] + "</span>"
-        '<span class="retrato-oab">' + p["papel"] + ", " + p["oab"] + "</span></a></li>"
+        '<span class="retrato-oab">' + p["papel"] + ", " + p["oab"] + "</span>"
+        + ('<span class="retrato-foco">' + p["foco"] + "</span>" if p.get("foco") else "")
+        + "</a></li>"
         for p in EQUIPE
     )
     return '<ul class="retratos sobe" style="--atraso:.2s">' + itens + "</ul>"
@@ -286,15 +291,33 @@ def home():
 # ════════════════════════════════════════════════════════════════════════════
 
 EQUIPE = [
-    # Para incluir alguém: foto 4:5 em img/socios/ e os dados abaixo. "bio" e "formacao" aparecem quando
-    # preenchidas. "whats" e "email" individuais são opcionais: sem eles, o botão usa o WhatsApp do escritório
-    # com uma mensagem já dizendo com quem a pessoa quer falar.
+    # Fonte: perfis do LinkedIn (consultados em 09/12/2026). Para incluir alguém: foto 4:5 em img/socios/.
+    # "whats" e "email" individuais são opcionais: sem eles, o botão usa o WhatsApp do escritório com uma
+    # mensagem já dizendo com quem a pessoa quer falar.
     {"nome": "Beatriz F. de Moura Luz", "curto": "Beatriz", "tratamento": "a Dra. Beatriz", "slug": "beatriz",
      "papel": "Sócia", "oab": "OAB/SP 422.939", "foto": "/img/socios/beatriz-fernanda-moura-luz.jpg",
-     "bio": "", "formacao": "", "whats": "", "email": ""},
+     "foco": "Trabalhista bancário",
+     "destaques": ["8 anos de advocacia trabalhista", "Trabalhador bancário", "Audiências e demandas estratégicas"],
+     "formacao": ["Graduada em Direito pela Universidade de Mogi das Cruzes"],
+     "bio": "Advoga na área trabalhista desde 2018, com atuação voltada à elaboração e à preparação de audiências "
+            "e a demandas estratégicas, em especial de trabalhadores bancários. Antes da advocacia, passou pela "
+            "Defensoria Pública do Estado de São Paulo e pelo Tribunal Regional Eleitoral de São Paulo.",
+     "linkedin": "https://www.linkedin.com/in/beatriz-luz-a578ab167/",
+     "alumni": ["Universidade de Mogi das Cruzes"],
+     "whats": "", "email": ""},
     {"nome": "Lucas G. Pessoa Rodrigues", "curto": "Lucas", "tratamento": "o Dr. Lucas", "slug": "lucas",
      "papel": "Sócio", "oab": "OAB/SP 537.988", "foto": "/img/socios/lucas-pessoa-rodrigues.jpg",
-     "bio": "", "formacao": "", "whats": "", "email": ""},
+     "foco": "Cargo de confiança e setor bancário",
+     "destaques": ["Cargo de confiança e home office", "Setor bancário", "Mestrando no Mackenzie"],
+     "formacao": ["Bacharel em Direito pela Universidade Presbiteriana Mackenzie",
+                  "Pós-graduando em Direito e Processo do Trabalho pela Universidade Presbiteriana Mackenzie",
+                  "Mestrando em Direito Político e Econômico pela Universidade Presbiteriana Mackenzie"],
+     "bio": "Atua no contencioso trabalhista com foco em demandas do setor bancário e em casos de cargo de "
+            "confiança, home office e trabalho externo em que a empresa nega o direito à hora extra, da petição "
+            "inicial às audiências. Foi concursado da Justiça Federal em São Paulo.",
+     "linkedin": "https://www.linkedin.com/in/lucaspessoarodriguesadv/",
+     "alumni": ["Universidade Presbiteriana Mackenzie"],
+     "whats": "", "email": ""},
     # Lauro Moura Luiz Junior (OAB/SP 538.842): fora do site por enquanto (09/12/2026)
 ]
 
@@ -319,6 +342,8 @@ def socios_jsonld():
     return [{
         "@context": "https://schema.org", "@type": "Person", "name": p["nome"], "jobTitle": p["papel"],
         "identifier": p["oab"], "image": DOMINIO + p["foto"], "url": DOMINIO + "/socios/#" + p["slug"],
+        "description": p["bio"], "sameAs": [p["linkedin"]] if p["linkedin"] else [],
+        "alumniOf": [{"@type": "CollegeOrUniversity", "name": n} for n in p["alumni"]],
         "worksFor": {"@id": DOMINIO + "/#escritorio"},
     } for p in EQUIPE]
 
@@ -333,18 +358,23 @@ def socios():
             '<div class="socio-info">'
             '<h2 class="socio-nome">' + p["nome"] + "</h2>"
             '<p class="socio-oab">' + p["papel"] + ", " + p["oab"] + "</p>"
-            + ('<p class="socio-bio">' + p["formacao"] + "</p>" if p["formacao"] else "")
+            + ('<ul class="socio-destaques">' + "".join("<li>" + d + "</li>" for d in p["destaques"]) + "</ul>"
+               if p["destaques"] else "")
             + ('<p class="socio-bio">' + p["bio"] + "</p>" if p["bio"] else "")
+            + ('<h3 class="socio-rotulo">Formação</h3><ul class="socio-formacao">'
+               + "".join("<li>" + f + "</li>" for f in p["formacao"]) + "</ul>" if p["formacao"] else "")
             + '<div class="socio-acoes">'
             '<a class="btn btn-bordo" href="' + socio_whats(p) + '" target="_blank" rel="noopener">Falar com '
             + ("a " if p["papel"] == "Sócia" else "o ") + p["curto"] + "</a>"
+            + ('<a class="btn btn-outline" href="' + p["linkedin"] + '" target="_blank" rel="noopener">LinkedIn</a>'
+               if p["linkedin"] else "")
             + ('<a class="btn btn-outline" href="mailto:' + p["email"] + '">E-mail</a>' if p["email"] else "")
             + "</div></div></article>"
         )
     corpo = (
         page_hero(crumbs, "Sócios", "Sócios",
-                  "Os advogados que conduzem os casos do escritório. Escolha com quem quer falar: a mensagem já sai "
-                  "com o nome de quem vai atender você.")
+                  "Quem conduz os casos do escritório. Escolha com quem quer falar: a mensagem já sai com o nome de "
+                  "quem vai atender você.")
         + '<section class="section socios-secao"><div class="socios-grid">' + cards + "</div></section>"
         + cta_band()
     )
@@ -1156,32 +1186,57 @@ def perguntas_frequentes():
 
 def contato():
     crumbs = [INICIO, ("Contato", "/contato/")]
-    opts = "".join('<option data-slug="' + s + '" value="' + n + '">' + n + "</option>" for s, n in SITUACOES)
+    curtos = {
+        "cargo-de-confianca": "Cargo de confiança", "trabalho-externo": "Trabalho externo",
+        "teletrabalho": "Home office", "bancario": "Gerente bancário", "pejotizacao": "Contratado como PJ",
+        "financiario-e-bancario": "Financiário", "equiparacao-salarial": "Equiparação salarial",
+        "acumulo-e-desvio-de-funcao": "Acúmulo ou desvio de função", "assedio-moral": "Assédio ou metas abusivas",
+        "burnout-e-doenca-ocupacional": "Burnout ou doença", "rescisao-indireta": "Rescisão indireta",
+        "plr-bonus-e-comissoes": "PLR, bônus ou comissões", "sobreaviso": "Sobreaviso ou plantão",
+        "outra": "Outra situação",
+    }
+    art62 = ("cargo-de-confianca", "trabalho-externo", "teletrabalho", "bancario")
+    chips_sit = lambda grupo: "".join(
+        chip("situacao", n, curtos.get(sl, n), ' data-slug="' + sl + '"') for sl, n in SITUACOES if grupo(sl)
+    )
     form = (
         '<form class="form" id="formContato" novalidate>'
+        '<div class="form-topo"><h2>Conte o seu caso</h2>'
+        "<p>Leva cerca de dois minutos. Um advogado do escritório responde para marcar a conversa.</p></div>"
+        '<fieldset class="form-bloco"><legend><span class="form-num">1</span>Sobre você</legend>'
         '<div class="linha">'
-        '<label class="campo">Nome<input type="text" name="nome" autocomplete="name" required></label>'
-        '<label class="campo">Cargo<input type="text" name="cargo" placeholder="Ex.: gerente de loja"></label>'
+        '<label class="campo"><span>Nome</span><input type="text" name="nome" autocomplete="name" required></label>'
+        '<label class="campo"><span>Cargo</span><input type="text" name="cargo" placeholder="Ex.: gerente de loja"></label>'
         "</div>"
-        '<div class="linha">'
-        '<label class="campo">Situação<select name="situacao" required><option value="">Selecione</option>' + opts + "</select></label>"
-        '<label class="campo">Cidade<input type="text" name="cidade" autocomplete="address-level2"></label>'
-        "</div>"
-        '<label class="campo">Você ainda trabalha na empresa?<select name="vinculo">'
-        '<option value="Não informado">Selecione</option>'
-        '<option value="Ainda trabalho na empresa">Sim, ainda trabalho lá</option>'
-        '<option value="Saí há menos de 2 anos">Não, saí há menos de dois anos</option>'
-        '<option value="Saí há mais de 2 anos">Não, saí há mais de dois anos</option>'
-        "</select></label>"
-        '<label class="campo">Conte um pouco da sua rotina<textarea name="mensagem" '
+        '<label class="campo"><span>Cidade</span><input type="text" name="cidade" autocomplete="address-level2"></label>'
+        "</fieldset>"
+        '<fieldset class="form-bloco"><legend><span class="form-num">2</span>Qual é a sua situação?</legend>'
+        '<p class="hint">Escolha a mais próxima. Se nenhuma servir, marque “Outra situação”.</p>'
+        '<p class="grupo-chips">Art. 62 da CLT</p>'
+        '<div class="chips">' + chips_sit(lambda sl: sl in art62) + "</div>"
+        '<p class="grupo-chips">Outros temas</p>'
+        '<div class="chips">' + chips_sit(lambda sl: sl not in art62) + "</div>"
+        "</fieldset>"
+        '<fieldset class="form-bloco"><legend><span class="form-num">3</span>Você ainda trabalha na empresa?</legend>'
+        '<div class="chips">'
+        + chip("vinculo", "Ainda trabalho na empresa", "Sim, ainda trabalho lá")
+        + chip("vinculo", "Saí há menos de 2 anos", "Saí há menos de dois anos")
+        + chip("vinculo", "Saí há mais de 2 anos", "Saí há mais de dois anos")
+        + "</div></fieldset>"
+        '<fieldset class="form-bloco"><legend><span class="form-num">4</span>Como era a sua rotina?</legend>'
+        '<p class="hint">Opcional. Algumas linhas já ajudam.</p>'
+        '<label class="campo"><span class="sr">Como era a sua rotina</span><textarea name="mensagem" '
         'placeholder="Horário de chegada e saída, quem aprovava suas decisões, cobranças fora do horário..."></textarea></label>'
+        "</fieldset>"
+        '<div class="form-fim">'
         '<label class="consent"><input type="checkbox" name="consentimento" required> '
         '<span>Li a <a href="/privacidade/">política de privacidade</a> e concordo em enviar estas informações ao escritório.</span></label>'
-        '<p class="form-erro" id="formErro" hidden>Preencha o nome, a situação e marque a concordância para continuar.</p>'
+        '<p class="form-erro" id="formErro" hidden>Preencha o nome, escolha a situação e marque a concordância para continuar.</p>'
         '<div class="acoes"><button class="btn btn-bordo" type="submit">Enviar pelo WhatsApp</button>'
         '<a class="btn btn-outline" id="formEmail" href="mailto:' + EMAIL + '">Prefiro enviar por e-mail</a></div>'
         '<p class="aviso-form">O formulário não guarda seus dados no site: ele só monta a mensagem e abre o WhatsApp ou o '
         "seu e-mail. O envio acontece quando você confirmar.</p>"
+        "</div>"
         "</form>"
     )
     corpo = (
@@ -1190,7 +1245,8 @@ def contato():
                   foto="/img/escritorio/recepcao.jpg")
         + '<div class="page-body"><div>' + form + "</div>"
         '<aside class="aside">'
-        '<div class="aside-card"><h2>Canais oficiais</h2><ul>'
+        + ('<div class="aside-card"><h2>Quem responde</h2>' + socios_mini() + "</div>" if EQUIPE else "")
+        + '<div class="aside-card"><h2>Canais oficiais</h2><ul>'
         '<li><a href="' + whats_link() + '" target="_blank" rel="noopener">WhatsApp ' + TELEFONE + "</a></li>"
         '<li><a href="tel:+5511988292796">Telefone ' + TELEFONE + "</a></li>"
         '<li><a href="mailto:' + EMAIL + '">' + EMAIL + "</a></li>"

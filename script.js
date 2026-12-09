@@ -251,7 +251,8 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var cargo = form.querySelector("[name=cargo]").value;
+      var cargoEl = form.querySelector("[name=cargo]:checked");
+      var cargo = cargoEl ? cargoEl.value : "";
       var perguntas = form.querySelectorAll("fieldset[data-pergunta]");
       var linhas = [];
       var faltou = !cargo;
@@ -281,29 +282,38 @@
     var params = new URLSearchParams(window.location.search);
     var sit = params.get("situacao");
     if (sit) {
-      var sel = form.querySelector("[name=situacao]");
-      var opt = sel.querySelector('option[data-slug="' + sit + '"]');
-      if (opt) sel.value = opt.value;
+      var marcada = form.querySelector('input[name=situacao][data-slug="' + sit + '"]');
+      if (marcada) marcada.checked = true;
+    }
+
+    // Lê campos de texto e grupos de escolha (rádio) do mesmo jeito.
+    function v(n) {
+      var els = form.querySelectorAll("[name=" + n + "]");
+      if (!els.length) return "";
+      if (els[0].type === "radio") {
+        var c = form.querySelector("[name=" + n + "]:checked");
+        return c ? c.value : "";
+      }
+      return els[0].value.trim();
     }
 
     function montar() {
-      var v = function (n) { var el = form.querySelector("[name=" + n + "]"); return el ? el.value.trim() : ""; };
       return "Olá, vim do site do PGM.\n" +
         "Nome: " + v("nome") + "\n" +
         "Cargo: " + v("cargo") + "\n" +
         "Situação: " + v("situacao") + "\n" +
         "Cidade: " + v("cidade") + "\n" +
-        "Vínculo: " + v("vinculo") + "\n" +
+        "Vínculo: " + (v("vinculo") || "Não informado") + "\n" +
         (v("mensagem") ? "Mensagem: " + v("mensagem") : "");
     }
 
     function valido() {
-      var ok = form.querySelector("[name=nome]").value.trim() &&
-        form.querySelector("[name=situacao]").value &&
-        form.querySelector("[name=consentimento]").checked;
+      var ok = v("nome") && v("situacao") && form.querySelector("[name=consentimento]").checked;
       erro.hidden = !!ok;
       return !!ok;
     }
+
+    form.addEventListener("change", function () { if (!erro.hidden) valido(); });
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
