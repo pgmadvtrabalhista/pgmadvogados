@@ -103,46 +103,102 @@ def chip(nome, valor, rotulo, extra=""):
             "<span>" + rotulo + "</span></label>")
 
 
+# ── Formulário em etapas (adaptado do "Magic Link OTP Login", 21st.dev) ─────────
+# Um cartão que mostra uma pergunta por vez: cabeçalho, etapa atual, botões e a trilha de etapas.
+# O script.js cuida da troca de etapas; sem JavaScript, todas as etapas aparecem empilhadas.
+
+CHECK = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+
+ENVELOPE = (
+    '<div class="envelope" aria-hidden="true">'
+    '<span class="envelope-fundo"></span><span class="envelope-aba"></span>'
+    '<span class="envelope-papel"><span class="envelope-check">' + CHECK + "</span><i></i><i></i></span>"
+    '<svg class="envelope-frente" viewBox="0 0 74 50"><path d="M1 2 37 26 73 2v39a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8Z"/>'
+    '<path d="m1 2 36 24L73 2M1 40l24-17m48 17L49 23" fill="none"/></svg>'
+    "</div>"
+)
+
+
+def passo(ident, rotulo, titulo, corpo, ajuda="", exige="", erro="", nivel="h3", extra=""):
+    """Uma etapa. "exige" é o nome do campo que precisa estar preenchido para avançar."""
+    return (
+        '<div class="passo" data-rotulo="' + rotulo + '"'
+        + (' data-exige="' + exige + '" data-erro="' + erro + '"' if exige else "") + extra + ">"
+        "<" + nivel + ' class="passo-titulo" id="' + ident + '" tabindex="-1">' + titulo + "</" + nivel + ">"
+        + ('<p class="passo-ajuda">' + ajuda + "</p>" if ajuda else "")
+        + corpo
+        + '<p class="passo-erro" role="alert" hidden></p>'
+        "</div>"
+    )
+
+
+def passo_ok(texto, recomecar, nivel="h3"):
+    """Tela final, depois que o WhatsApp abre. O envio só acontece quando a pessoa confirma lá."""
+    return (
+        '<div class="passo passo-ok">'
+        '<div class="carimbo" aria-hidden="true">' + CHECK + "</div>"
+        "<" + nivel + ' class="passo-titulo" tabindex="-1">Falta só confirmar no WhatsApp</' + nivel + ">"
+        '<p class="passo-ajuda">' + texto + "</p>"
+        '<div class="acoes"><a class="btn btn-bordo passos-reabrir" href="#" target="_blank" rel="noopener">'
+        "Abrir o WhatsApp de novo</a>"
+        '<button class="btn btn-outline passos-recomecar" type="button">' + recomecar + "</button></div>"
+        "</div>"
+    )
+
+
+def passos_form(ident, titulo, selo, conteudo):
+    return (
+        '<form class="passos" id="' + ident + '" novalidate>'
+        '<div class="passos-topo"><span class="passos-marca">'
+        '<img src="/pgm-logo.png" alt="" width="175" height="85">' + titulo + "</span>"
+        '<span class="passos-selo">' + selo + "</span></div>"
+        '<div class="passos-corpo">' + conteudo + "</div>"
+        '<div class="passos-nav"><button class="passos-voltar" type="button" hidden>Voltar</button>'
+        '<button class="btn btn-bordo passos-avancar" type="button">Continuar</button></div>'
+        '<ol class="passos-progresso" aria-label="Etapas"></ol>'
+        '<p class="sr passos-status" role="status" aria-live="polite"></p>'
+        "</form>"
+    )
+
+
 def triagem_html():
     cargos = ["Gerente de loja ou filial", "Coordenador ou supervisor", "Vendedor ou gerente comercial",
               "Promotor ou representante", "Profissional em home office", "Bancário", "Outro cargo"]
     perguntas = [
-        ("Havia horário cobrado, mesmo sem ponto?",
+        ("Horário", "Havia horário cobrado, mesmo sem ponto?",
          "Mensagens de cobrança, reuniões em horário fixo, abertura e fechamento."),
-        ("Suas decisões dependiam de aprovação de alguém acima?",
+        ("Decisões", "Suas decisões dependiam de aprovação de alguém acima?",
          "Contratar, demitir, dar desconto, mudar a escala, aprovar despesas."),
-        ("Você era acionado fora do horário?",
+        ("Folgas", "Você era acionado fora do horário?",
          "Mensagens, ligações ou sistemas à noite, nos fins de semana ou nas folgas."),
-        ("A empresa sabia onde você estava ao longo do dia?",
+        ("Rota", "A empresa sabia onde você estava ao longo do dia?",
          "Aplicativo com check-in, rota definida, GPS, login em sistema."),
     ]
-    fs = ""
-    for i, (q, hint) in enumerate(perguntas, start=1):
-        fs += (
-            '<fieldset class="form-bloco" data-pergunta="' + q + '">'
-            '<legend><span class="form-num">' + str(i + 1) + "</span>" + q + "</legend>"
-            '<p class="hint">' + hint + "</p>"
-            '<div class="chips">' + "".join(chip("p" + str(i), r, r) for r in ("Sim", "Não", "Às vezes")) + "</div>"
-            "</fieldset>"
-        )
-    return (
-        '<form class="form triagem" id="triagem" novalidate>'
-        '<fieldset class="form-bloco"><legend><span class="form-num">1</span>Qual era o seu cargo?</legend>'
-        '<p class="hint">Escolha o mais próximo.</p>'
-        '<div class="chips">' + "".join(chip("cargo", c, c) for c in cargos) + "</div></fieldset>"
-        + fs
-        + '<div class="form-fim"><div class="acoes"><button class="btn btn-bordo" type="submit">Ver o próximo passo</button></div>'
-        '<p class="form-erro" id="triagemErro" hidden>Responda todas as perguntas para continuar.</p>'
-        '<div class="triagem-resultado" id="triagemResultado" hidden role="status">'
-        "<p><strong>Obrigado pelas respostas.</strong> Elas ajudam o advogado a entender a sua rotina, mas não "
-        "decidem nada sozinhas: o enquadramento depende dos detalhes de cada caso. Envie as respostas e um "
-        "advogado do escritório retorna para marcar a conversa.</p>"
-        '<a class="btn btn-bordo" id="triagemEnviar" href="#" target="_blank" rel="noopener">Enviar respostas pelo WhatsApp</a>'
-        "</div>"
+    grupo = lambda ident, chips: '<div class="chips" role="radiogroup" aria-labelledby="' + ident + '">' + chips + "</div>"
+    etapas = passo("tri-cargo", "Cargo", "Qual era o seu cargo?",
+                   grupo("tri-cargo", "".join(chip("cargo", c, c) for c in cargos)),
+                   ajuda="Escolha o mais próximo.", exige="cargo", erro="Escolha um cargo para continuar.")
+    for i, (rotulo, q, hint) in enumerate(perguntas, start=1):
+        etapas += passo("tri-p" + str(i), rotulo, q,
+                        grupo("tri-p" + str(i), "".join(chip("p" + str(i), r, r) for r in ("Sim", "Não", "Às vezes"))),
+                        ajuda=hint, exige="p" + str(i), erro="Escolha uma resposta para continuar.",
+                        extra=' data-pergunta="' + q + '"')
+    final = (
+        '<div class="passo passo-final" data-rotulo="Enviar">' + ENVELOPE
+        + '<h3 class="passo-titulo" tabindex="-1">Respostas prontas</h3>'
+        '<p class="passo-ajuda">Elas ajudam o advogado a entender a sua rotina, mas não decidem nada sozinhas: o '
+        "enquadramento depende dos detalhes de cada caso.</p>"
+        '<dl class="resumo perguntas" id="triagemResumo"></dl>'
+        '<div class="acoes"><a class="btn btn-bordo" id="triagemEnviar" href="/contato/" target="_blank" rel="noopener">'
+        "Enviar respostas pelo WhatsApp</a></div>"
         '<p class="aviso-form">As respostas não ficam guardadas no site: elas só saem daqui se você tocar em enviar. '
-        'Veja a <a href="/privacidade/">política de privacidade</a>.</p></div>'
-        "</form>"
+        'Veja a <a href="/privacidade/">política de privacidade</a>.</p>'
+        "</div>"
     )
+    ok = passo_ok("A conversa com o escritório abriu em outra aba, com as suas respostas já escritas. Toque em enviar "
+                  "por lá e um advogado retorna para marcar a conversa.", "Refazer a triagem")
+    return passos_form("triagem", "Triagem", "Menos de 1 minuto", etapas + final + ok)
 
 
 # Artigos mais recentes na página inicial (Liquid, processado pelo Jekyll).
@@ -235,9 +291,14 @@ def home():
         "</section>"
 
         '<section class="section section-alt" id="triagem-sec">'
-        "<div><h2>Seu cargo se enquadra?</h2>"
+        '<div class="triagem-grid"><div class="triagem-texto"><h2>Seu cargo se enquadra?</h2>'
         '<p class="section-lead">Quatro perguntas sobre a sua rotina. Elas não dão um diagnóstico: servem para o '
         "advogado chegar à primeira conversa já sabendo o essencial.</p>"
+        '<ul class="triagem-pontos">'
+        "<li>Uma pergunta por vez, é só tocar na resposta</li>"
+        "<li>Nada fica guardado no site</li>"
+        "<li>No fim, você decide se envia as respostas pelo WhatsApp</li>"
+        "</ul></div>"
         + triagem_html()
         + "</div></section>"
 
@@ -1199,46 +1260,53 @@ def contato():
     chips_sit = lambda grupo: "".join(
         chip("situacao", n, curtos.get(sl, n), ' data-slug="' + sl + '"') for sl, n in SITUACOES if grupo(sl)
     )
-    form = (
-        '<form class="form" id="formContato" novalidate>'
-        '<div class="form-topo"><h2>Conte o seu caso</h2>'
-        "<p>Leva cerca de dois minutos. Um advogado do escritório responde para marcar a conversa.</p></div>"
-        '<fieldset class="form-bloco"><legend><span class="form-num">1</span>Sobre você</legend>'
-        '<div class="linha">'
-        '<label class="campo"><span>Nome</span><input type="text" name="nome" autocomplete="name" required></label>'
-        '<label class="campo"><span>Cargo</span><input type="text" name="cargo" placeholder="Ex.: gerente de loja"></label>'
-        "</div>"
-        '<label class="campo"><span>Cidade</span><input type="text" name="cidade" autocomplete="address-level2"></label>'
-        "</fieldset>"
-        '<fieldset class="form-bloco"><legend><span class="form-num">2</span>Qual é a sua situação?</legend>'
-        '<p class="hint">Escolha a mais próxima. Se nenhuma servir, marque “Outra situação”.</p>'
-        '<p class="grupo-chips">Art. 62 da CLT</p>'
-        '<div class="chips">' + chips_sit(lambda sl: sl in art62) + "</div>"
-        '<p class="grupo-chips">Outros temas</p>'
-        '<div class="chips">' + chips_sit(lambda sl: sl not in art62) + "</div>"
-        "</fieldset>"
-        '<fieldset class="form-bloco"><legend><span class="form-num">3</span>Você ainda trabalha na empresa?</legend>'
-        '<div class="chips">'
-        + chip("vinculo", "Ainda trabalho na empresa", "Sim, ainda trabalho lá")
-        + chip("vinculo", "Saí há menos de 2 anos", "Saí há menos de dois anos")
-        + chip("vinculo", "Saí há mais de 2 anos", "Saí há mais de dois anos")
-        + "</div></fieldset>"
-        '<fieldset class="form-bloco"><legend><span class="form-num">4</span>Como era a sua rotina?</legend>'
-        '<p class="hint">Opcional. Algumas linhas já ajudam.</p>'
-        '<label class="campo"><span class="sr">Como era a sua rotina</span><textarea name="mensagem" '
-        'placeholder="Horário de chegada e saída, quem aprovava suas decisões, cobranças fora do horário..."></textarea></label>'
-        "</fieldset>"
-        '<div class="form-fim">'
+    etapas = (
+        passo("ct-situacao", "Situação", "Qual é a sua situação?",
+              '<div role="radiogroup" aria-labelledby="ct-situacao">'
+              '<p class="grupo-chips">Jornada e horas extras</p>'
+              '<div class="chips">' + chips_sit(lambda sl: sl in art62) + "</div>"
+              '<p class="grupo-chips">Outros temas</p>'
+              '<div class="chips">' + chips_sit(lambda sl: sl not in art62) + "</div></div>",
+              ajuda="Escolha a mais próxima. Se nenhuma servir, marque “Outra situação”.",
+              exige="situacao", erro="Escolha uma situação para continuar.", nivel="h2")
+        + passo("ct-vinculo", "Vínculo", "Você ainda trabalha na empresa?",
+                '<div class="chips" role="radiogroup" aria-labelledby="ct-vinculo">'
+                + chip("vinculo", "Ainda trabalho na empresa", "Sim, ainda trabalho lá")
+                + chip("vinculo", "Saí há menos de 2 anos", "Saí há menos de dois anos")
+                + chip("vinculo", "Saí há mais de 2 anos", "Saí há mais de dois anos")
+                + "</div>",
+                ajuda="Ajuda o advogado a preparar a conversa.", nivel="h2")
+        + passo("ct-rotina", "Rotina", "Como era a sua rotina?",
+                '<label class="campo"><span class="sr">Como era a sua rotina</span><textarea name="mensagem" '
+                'placeholder="Horário de chegada e saída, quem aprovava suas decisões, cobranças fora do horário...">'
+                "</textarea></label>",
+                ajuda="Opcional. Algumas linhas já ajudam.", nivel="h2")
+        + passo("ct-voce", "Você", "Sobre você",
+                '<div class="campos"><label class="campo"><span>Nome</span>'
+                '<input type="text" name="nome" autocomplete="name" required></label>'
+                '<div class="linha">'
+                '<label class="campo"><span>Cargo</span><input type="text" name="cargo" placeholder="Ex.: gerente de loja"></label>'
+                '<label class="campo"><span>Cidade</span><input type="text" name="cidade" autocomplete="address-level2"></label>'
+                "</div></div>",
+                ajuda="Só o nome é obrigatório.", exige="nome", erro="Escreva o seu nome para continuar.", nivel="h2")
+    )
+    final = (
+        '<div class="passo passo-final" data-rotulo="Enviar">' + ENVELOPE
+        + '<h2 class="passo-titulo" tabindex="-1">Sua mensagem está pronta</h2>'
+        '<p class="passo-ajuda">Confira o resumo. Ela abre no WhatsApp e só é enviada quando você confirmar por lá.</p>'
+        '<dl class="resumo" id="contatoResumo"></dl>'
         '<label class="consent"><input type="checkbox" name="consentimento" required> '
         '<span>Li a <a href="/privacidade/">política de privacidade</a> e concordo em enviar estas informações ao escritório.</span></label>'
-        '<p class="form-erro" id="formErro" hidden>Preencha o nome, escolha a situação e marque a concordância para continuar.</p>'
+        '<p class="passo-erro" role="alert" hidden></p>'
         '<div class="acoes"><button class="btn btn-bordo" type="submit">Enviar pelo WhatsApp</button>'
         '<a class="btn btn-outline" id="formEmail" href="mailto:' + EMAIL + '">Prefiro enviar por e-mail</a></div>'
         '<p class="aviso-form">O formulário não guarda seus dados no site: ele só monta a mensagem e abre o WhatsApp ou o '
-        "seu e-mail. O envio acontece quando você confirmar.</p>"
+        "seu e-mail.</p>"
         "</div>"
-        "</form>"
     )
+    ok = passo_ok("A conversa com o escritório abriu em outra aba, com a sua mensagem já escrita. Toque em enviar por "
+                  "lá e um advogado responde para marcar a conversa.", "Começar de novo", nivel="h2")
+    form = passos_form("formContato", "Conte o seu caso", "Sem cadastro", etapas + final + ok)
     corpo = (
         page_hero(crumbs, "Fale conosco", "Fale com o escritório",
                   "Conte um pouco da sua rotina. Um advogado do escritório responde para marcar a conversa.",

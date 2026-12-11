@@ -3,8 +3,8 @@
    1) Cabeçalho, botões, grade do fundo, pilha da home e vitrine de cargos
    2) Menu mobile
    3) Abas de atuação
-   4) Triagem "Seu cargo se enquadra?"
-   5) Formulário de contato (abre WhatsApp ou e-mail; nada é gravado no site)
+   4) Formulários em etapas: triagem e contato (abrem WhatsApp ou e-mail;
+      nada é gravado no site)
    ════════════════════════════════════════════════════════════════════════ */
 
 (function () {
@@ -240,62 +240,278 @@
     });
   }
 
-  /* ── 4. Triagem ────────────────────────────────────────────────────── */
+  /* ── 4. Formulários em etapas (triagem e contato) ──────────────────────
+     Um cartão que mostra uma pergunta por vez. Adaptado do componente
+     "Magic Link OTP Login" (21st.dev) para HTML e JavaScript puros.     */
+
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CURVA = "cubic-bezier(.22,1,.36,1)";
+  var comMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  function criaPassos(form, cfg) {
+    var corpo = form.querySelector(".passos-corpo");
+    var passos = Array.prototype.slice.call(form.querySelectorAll(".passo:not(.passo-ok)"));
+    var ok = form.querySelector(".passo-ok");
+    var nav = form.querySelector(".passos-nav");
+    var voltar = form.querySelector(".passos-voltar");
+    var avancar = form.querySelector(".passos-avancar");
+    var progresso = form.querySelector(".passos-progresso");
+    var status = form.querySelector(".passos-status");
+    var ultimo = passos.length - 1;
+    var atual = 0, visivel = passos[0], espera = 0;
+
+    passos.forEach(function (p, i) {
+      var li = document.createElement("li");
+      var num = document.createElement("span");
+      var rotulo = document.createElement("span");
+      num.className = "pp-num";
+      num.textContent = String(i + 1);
+      rotulo.className = "pp-rotulo";
+      rotulo.textContent = p.getAttribute("data-rotulo");
+      li.appendChild(num);
+      li.appendChild(rotulo);
+      progresso.appendChild(li);
+    });
+    var itens = Array.prototype.slice.call(progresso.children);
+
+    // Lê campos de texto e grupos de escolha do mesmo jeito.
+    function valor(nome) {
+      var els = form.querySelectorAll('[name="' + nome + '"]');
+      if (!els.length) return "";
+      if (els[0].type === "radio") {
+        var c = form.querySelector('[name="' + nome + '"]:checked');
+        return c ? c.value : "";
+      }
+      return els[0].value.trim();
+    }
+
+    function erro(msg) {
+      var e = visivel.querySelector(".passo-erro");
+      if (!e) return;
+      e.textContent = msg || "";
+      e.hidden = !msg;
+      if (msg && !reduzido && visivel.animate) {
+        visivel.animate(
+          [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" },
+           { transform: "translateX(-4px)" }, { transform: "translateX(0)" }],
+          { duration: 420, easing: "ease-in-out" });
+      }
+    }
+
+    function valida() {
+      var p = passos[atual], exige = p.getAttribute("data-exige");
+      if (exige && !valor(exige)) {
+        erro(p.getAttribute("data-erro"));
+        var campo = p.querySelector('[name="' + exige + '"]');
+        if (campo && campo.type !== "radio") campo.focus();
+        return false;
+      }
+      erro("");
+      return true;
+    }
+
+    function pinta() {
+      var fim = visivel === ok;
+      itens.forEach(function (li, i) {
+        var feito = fim || i < atual;
+        li.className = feito ? "is-feito" : (i === atual ? "is-atual" : "");
+        if (feito) li.firstChild.innerHTML = CHECK_SVG; else li.firstChild.textContent = String(i + 1);
+        if (!fim && i === atual) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      });
+      nav.hidden = fim;
+      voltar.hidden = atual === 0;
+      avancar.hidden = atual === ultimo;
+    }
+
+    function anima(p) {
+      var aba = p.querySelector(".envelope-aba");
+      var papel = p.querySelector(".envelope-papel");
+      var carimbo = p.querySelector(".carimbo");
+      if (aba) aba.animate([{ transform: "rotateX(0deg)" }, { transform: "rotateX(180deg)" }], { duration: 580, easing: CURVA });
+      if (papel) papel.animate([{ transform: "translateY(14px)" }, { transform: "translateY(-10px)" }], { duration: 720, easing: CURVA });
+      if (carimbo) {
+        carimbo.animate(
+          [{ opacity: 0, transform: "scale(1.3) rotate(-16deg)" },
+           { opacity: 1, transform: "scale(.94) rotate(3deg)", offset: 0.7 },
+           { opacity: 1, transform: "scale(1) rotate(0deg)" }],
+          { duration: 480, easing: CURVA });
+      }
+    }
+
+    function troca(para) {
+      var de = visivel;
+      if (de === para) return;
+      var h0 = corpo.offsetHeight;
+      de.classList.remove("is-ativo");
+      para.classList.add("is-ativo");
+      visivel = para;
+      pinta();
+      var h1 = corpo.offsetHeight;
+      var caixa = form.getBoundingClientRect();   // medida já com a nova etapa, antes de animar
+      if (!reduzido && corpo.animate) {
+        corpo.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 320, easing: CURVA });
+        para.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 280, easing: CURVA });
+        anima(para);
+      }
+      var titulo = para.querySelector(".passo-titulo");
+      var campo = para.querySelector("input[type=text], textarea");
+      var alvo = campo && comMouse ? campo : titulo;
+      if (alvo) alvo.focus({ preventScroll: true });
+      status.textContent = para === ok
+        ? titulo.textContent
+        : "Etapa " + (atual + 1) + " de " + passos.length + ": " + titulo.textContent;
+      // Mantém o cartão inteiro à vista: se o topo ficou atrás do cabeçalho, sobe;
+      // se a base passou do fim da tela, desce só o necessário.
+      var margem = 100, desloca = 0;
+      if (caixa.top < margem) desloca = caixa.top - margem;
+      else if (caixa.bottom > window.innerHeight - 16) {
+        desloca = Math.min(caixa.bottom - window.innerHeight + 24, caixa.top - margem);
+      }
+      if (Math.abs(desloca) > 4) window.scrollBy({ top: desloca, behavior: reduzido ? "auto" : "smooth" });
+    }
+
+    function vai(i) {
+      clearTimeout(espera);
+      if (visivel === ok || i < 0 || i > ultimo || i === atual) return;
+      if (i > atual && !valida()) return;
+      erro("");
+      atual = i;
+      if (i === ultimo && cfg.aoChegarNoFim) cfg.aoChegarNoFim();
+      troca(passos[i]);
+    }
+
+    function concluir(url) {
+      var reabrir = ok.querySelector(".passos-reabrir");
+      if (reabrir && url) reabrir.href = url;
+      troca(ok);
+    }
+
+    avancar.addEventListener("click", function () { vai(atual + 1); });
+    voltar.addEventListener("click", function () { vai(atual - 1); });
+
+    // Tocar numa resposta já leva à próxima etapa (pelo teclado, a pessoa confirma com Enter).
+    form.addEventListener("click", function (e) {
+      var chip = e.target.closest ? e.target.closest(".chip") : null;
+      if (!chip || e.target.tagName === "INPUT" || e.detail === 0) return;
+      if (atual === ultimo || !passos[atual].contains(chip)) return;
+      clearTimeout(espera);
+      espera = setTimeout(function () { vai(atual + 1); }, 300);
+    });
+
+    form.addEventListener("change", function () { if (visivel !== ok) erro(""); });
+
+    form.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || visivel === ok || atual === ultimo) return;
+      var t = e.target;
+      if (t.tagName !== "INPUT" || t.type === "checkbox") return;
+      e.preventDefault();
+      vai(atual + 1);
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (visivel === ok) return;
+      if (atual < ultimo) { vai(atual + 1); return; }
+      var url = cfg.enviar ? cfg.enviar() : "";
+      if (url) concluir(url);
+    });
+
+    ok.querySelector(".passos-recomecar").addEventListener("click", function () {
+      form.reset();
+      atual = 0;
+      troca(passos[0]);
+    });
+
+    form.classList.add("is-pronto");
+    passos[0].classList.add("is-ativo");
+    pinta();
+
+    return { valor: valor, erro: erro, concluir: concluir, passos: passos };
+  }
+
+  function preencheResumo(dl, pares) {
+    dl.textContent = "";
+    pares.forEach(function (par) {
+      if (!par[1]) return;
+      var linha = document.createElement("div");
+      var dt = document.createElement("dt");
+      var dd = document.createElement("dd");
+      dt.textContent = par[0];
+      dd.textContent = par[1];
+      linha.appendChild(dt);
+      linha.appendChild(dd);
+      dl.appendChild(linha);
+    });
+  }
+
+  /* ── 4a. Triagem "Seu cargo se enquadra?" ──────────────────────────── */
 
   function initTriagem() {
     var form = document.getElementById("triagem");
     if (!form) return;
-    var resultado = document.getElementById("triagemResultado");
     var enviar = document.getElementById("triagemEnviar");
-    var erro = document.getElementById("triagemErro");
+    var resumo = document.getElementById("triagemResumo");
 
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var cargoEl = form.querySelector("[name=cargo]:checked");
-      var cargo = cargoEl ? cargoEl.value : "";
-      var perguntas = form.querySelectorAll("fieldset[data-pergunta]");
-      var linhas = [];
-      var faltou = !cargo;
-      perguntas.forEach(function (fs, i) {
-        var marcada = fs.querySelector("input:checked");
-        if (!marcada) { faltou = true; return; }
-        linhas.push((i + 1) + ") " + fs.getAttribute("data-pergunta") + " " + marcada.value);
-      });
-      if (faltou) { erro.hidden = false; resultado.hidden = true; return; }
-      erro.hidden = true;
-      var texto = "Olá, vim do site do PGM e respondi a triagem.\nCargo: " + cargo + "\n" + linhas.join("\n") +
-        "\nGostaria de conversar sobre o meu caso.";
-      enviar.href = whatsUrl(texto);
-      resultado.hidden = false;
-      resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    var etapas = criaPassos(form, {
+      aoChegarNoFim: function () {
+        var cargo = etapas.valor("cargo");
+        var linhas = [];
+        var pares = [["Qual era o seu cargo?", cargo]];
+        Array.prototype.forEach.call(form.querySelectorAll(".passo[data-pergunta]"), function (p, i) {
+          var pergunta = p.getAttribute("data-pergunta");
+          var resposta = etapas.valor(p.getAttribute("data-exige"));
+          linhas.push((i + 1) + ") " + pergunta + " " + resposta);
+          pares.push([pergunta, resposta]);
+        });
+        enviar.href = whatsUrl("Olá, vim do site do PGM e respondi a triagem.\nCargo: " + cargo + "\n" +
+          linhas.join("\n") + "\nGostaria de conversar sobre o meu caso.");
+        preencheResumo(resumo, pares);
+      }
+    });
+
+    // O link abre o WhatsApp em outra aba; aqui o cartão passa para a tela de confirmação.
+    enviar.addEventListener("click", function () {
+      var url = enviar.href;
+      setTimeout(function () { etapas.concluir(url); }, 350);
     });
   }
 
-  /* ── 5. Formulário de contato ──────────────────────────────────────── */
+  /* ── 4b. Formulário de contato ─────────────────────────────────────── */
 
   function initContato() {
     var form = document.getElementById("formContato");
     if (!form) return;
-    var erro = document.getElementById("formErro");
     var emailLink = document.getElementById("formEmail");
+    var resumo = document.getElementById("contatoResumo");
 
-    var params = new URLSearchParams(window.location.search);
-    var sit = params.get("situacao");
+    // Quem chega de uma página de tema já encontra a situação marcada.
+    var sit = new URLSearchParams(window.location.search).get("situacao");
     if (sit) {
       var marcada = form.querySelector('input[name=situacao][data-slug="' + sit + '"]');
       if (marcada) marcada.checked = true;
     }
 
-    // Lê campos de texto e grupos de escolha (rádio) do mesmo jeito.
-    function v(n) {
-      var els = form.querySelectorAll("[name=" + n + "]");
-      if (!els.length) return "";
-      if (els[0].type === "radio") {
-        var c = form.querySelector("[name=" + n + "]:checked");
-        return c ? c.value : "";
-      }
-      return els[0].value.trim();
+    function corta(texto, max) {
+      return texto.length > max ? texto.slice(0, max).replace(/\s+\S*$/, "") + "…" : texto;
     }
+
+    var etapas = criaPassos(form, {
+      aoChegarNoFim: function () {
+        preencheResumo(resumo, [
+          ["Situação", v("situacao")], ["Vínculo", v("vinculo")], ["Rotina", corta(v("mensagem"), 160)],
+          ["Nome", v("nome")], ["Cargo", v("cargo")], ["Cidade", v("cidade")]
+        ]);
+      },
+      enviar: function () {
+        if (!consentiu()) return "";
+        var url = whatsUrl(montar());
+        window.open(url, "_blank", "noopener");
+        return url;
+      }
+    });
+    var v = etapas.valor;
 
     function montar() {
       return "Olá, vim do site do PGM.\n" +
@@ -307,23 +523,15 @@
         (v("mensagem") ? "Mensagem: " + v("mensagem") : "");
     }
 
-    function valido() {
-      var ok = v("nome") && v("situacao") && form.querySelector("[name=consentimento]").checked;
-      erro.hidden = !!ok;
-      return !!ok;
+    function consentiu() {
+      var sim = form.querySelector("[name=consentimento]").checked;
+      etapas.erro(sim ? "" : "Marque a concordância para enviar.");
+      return sim;
     }
-
-    form.addEventListener("change", function () { if (!erro.hidden) valido(); });
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!valido()) return;
-      window.open(whatsUrl(montar()), "_blank", "noopener");
-    });
 
     emailLink.addEventListener("click", function (e) {
       e.preventDefault();
-      if (!valido()) return;
+      if (!consentiu()) return;
       window.location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Contato pelo site") +
         "&body=" + encodeURIComponent(montar());
     });

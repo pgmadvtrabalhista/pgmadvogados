@@ -9,7 +9,7 @@ import json
 from html import escape
 
 DOMINIO = "https://pgmadvogados.com.br"
-VERSAO = "20261209e"  # muda a cada publicação para o navegador não usar CSS/JS antigos
+VERSAO = "20261211a"  # muda a cada publicação para o navegador não usar CSS/JS antigos
 WHATS = "5511988292796"
 TELEFONE = "(11) 98829-2796"
 EMAIL = "pgmadvtrabalhista@gmail.com"
